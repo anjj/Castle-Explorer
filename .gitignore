@@ -1,0 +1,31 @@
+# Dependencies
+node_modules
+.pnpm-store
+
+# Build outputs
+dist
+dist-ssr
+coverage
+.cloudflare
+
+# Editor & OS
+.DS_Store
+*.local
+.vscode/*
+!.vscode/extensions.json
+.idea
+
+# Caches & logs
+*.log
+*.tsbuildinfo
+.vite
+
+# Environment, secrets & Cloudflare local state
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+.wrangler
+*.pem
+*.key

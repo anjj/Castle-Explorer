@@ -1,0 +1,681 @@
+@import "tailwindcss";
+
+@theme {
+  /* Flat Cel-Shaded Light Medieval Fantasy Parchment & Ivory surfaces */
+  --color-castle-bg: #F5EFE3;
+  --color-castle-surface: #FFFDF8;
+  --color-castle-elevated: #F3EAD8;
+  --color-castle-border: #D8CBB3;
+  --color-castle-border-strong: #C5B597;
+
+  /* Bold comic-ink typography palette */
+  --color-ink: #1E2436;
+  --color-ink-card: #262C40;
+  --color-ink-primary: #1E2436;
+  --color-ink-secondary: #535C73;
+  --color-ink-muted: #757E93;
+
+  /* Core RPG sunlit accents */
+  --color-accent-gold: #D97706;
+  --color-accent-gold-dark: #B45309;
+  --color-accent-gold-soft: #FEF3C7;
+  --color-accent-crimson: #DC2626;
+  --color-accent-energy: #0284C7;
+  --color-accent-heal: #16A34A;
+
+  /* Jewel-toned Light-Mode rarity palette */
+  --color-rarity-blue: #1D4ED8;
+  --color-rarity-epic: #7E22CE;
+  --color-rarity-legendary: #B45309;
+  --color-rarity-mystic: #BE185D;
+
+  /* Typography */
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Cinzel", Georgia, Cambria, "Times New Roman", serif;
+}
+
+:root {
+  color-scheme: light;
+
+  /* Surface & parchment tokens */
+  --bg-canvas: #F5EFE3;
+  --bg-base: #F5EFE3;
+  --bg-surface: #FFFDF8;
+  --bg-elevated: #F3EAD8;
+  --ink: #1E2436;
+  --ink-card: #262C40;
+  --border-subtle: #D8CBB3;
+  --border-strong: #C5B597;
+
+  /* Ink text tokens */
+  --text-primary: #1E2436;
+  --text-secondary: #535C73;
+  --text-muted: #757E93;
+
+  /* Gold & core RPG accents */
+  --accent-gold: #D97706;
+  --accent-gold-dark: #B45309;
+  --accent-gold-soft: #FEF3C7;
+  --accent-crimson: #DC2626;
+  --accent-energy: #0284C7;
+  --accent-heal: #16A34A;
+
+  /* Jewel-toned Light-Mode rarity tokens */
+  --rarity-blue: #1D4ED8;
+  --rarity-epic: #7E22CE;
+  --rarity-legendary: #B45309;
+  --rarity-mystic: #BE185D;
+}
+
+html {
+  touch-action: manipulation;
+  overscroll-behavior-y: contain;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+/* Fantasy serif display helper */
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Tabular numbers helper for live timers, GS, HP, and Mats/h */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================================
+ * Flat Matte Cel-Shaded Light Medieval Fantasy RPG Design System
+ * ============================================================================ */
+
+/* Crisp flat cel-shaded ivory RPG card with ink outline & hard offset shadow */
+.rpg-card {
+  background-color: #FFFDF8;
+  color: #1E2436;
+  border: 2px solid #262C40;
+  border-radius: 1rem;
+  box-shadow: 0 4px 0 #CBBDA4;
+}
+
+/* Warm matte recessed parchment tray */
+.rpg-panel {
+  background-color: #F4ECDC;
+  border: 1.5px solid #D4C5AA;
+  border-radius: 0.875rem;
+  box-shadow: inset 0 2px 0 rgba(74, 57, 34, 0.06);
+}
+
+/* Crisp ink-bordered flat cel-shaded badge pill */
+.cel-badge {
+  display: inline-flex;
+  align-items: center;
+  border: 1.5px solid #1E2436;
+  font-weight: 800;
+  box-shadow: 0 2px 0 rgba(30, 36, 54, 0.22);
+}
+
+/* Clean flat ink-bordered cel-shaded RPG progress bar */
+.cel-bar {
+  position: relative;
+  overflow: hidden;
+  border: 1.5px solid #1E2436;
+  background-color: #E6DAC4;
+}
+
+/* Native <details> collapsible disclosure with progressive-enhancement slide animation */
+.dungeon-depths-disclosure {
+  interpolate-size: allow-keywords;
+}
+
+.dungeon-depths-disclosure > summary {
+  list-style: none;
+}
+
+.dungeon-depths-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.dungeon-depths-disclosure > summary .disclosure-chevron {
+  transition: rotate 180ms ease;
+  rotate: -90deg;
+}
+
+.dungeon-depths-disclosure[open] > summary .disclosure-chevron {
+  rotate: 0deg;
+}
+
+.dungeon-depths-disclosure:not([open])::details-content {
+  block-size: 0;
+  overflow: clip;
+}
+
+.dungeon-depths-disclosure[open]::details-content {
+  block-size: auto;
+  overflow: visible;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dungeon-depths-disclosure::details-content {
+    transition: block-size 200ms ease-out, content-visibility 200ms ease-out;
+    transition-behavior: allow-discrete;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dungeon-depths-disclosure > summary .disclosure-chevron {
+    transition: none;
+  }
+}
+
+/* ============================================================================
+ * Tactile Flat Cel-Shaded Depressing RPG Buttons
+ * ============================================================================ */
+
+.rpg-btn-gold,
+.rpg-btn-emerald,
+.rpg-btn-stone,
+.rpg-btn-crimson,
+.rpg-btn-violet {
+  position: relative;
+  overflow: hidden;
+  border: 2px solid #1E2436;
+  font-weight: 800;
+  transition:
+    transform 90ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 90ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 120ms ease;
+}
+
+/* Sunlit Gold Primary CTA */
+.rpg-btn-gold {
+  background-color: #F59E0B;
+  color: #FFFDF8;
+  text-shadow: 0 1.5px 0 #78350F;
+  box-shadow: 0 4px 0 #92400E;
+}
+
+.rpg-btn-gold:hover:not(:disabled) {
+  background-color: #FAA819;
+}
+
+.rpg-btn-gold:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #92400E;
+}
+
+/* Emerald Claim / Heal / Equip CTA */
+.rpg-btn-emerald {
+  background-color: #10B981;
+  color: #FFFDF8;
+  text-shadow: 0 1.5px 0 #064E3B;
+  box-shadow: 0 4px 0 #065F46;
+}
+
+.rpg-btn-emerald:hover:not(:disabled) {
+  background-color: #15C68B;
+}
+
+.rpg-btn-emerald:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #065F46;
+}
+
+/* Warm Stone / Ivory Secondary Button */
+.rpg-btn-stone {
+  background-color: #FBF5E8;
+  color: #1E2436;
+  box-shadow: 0 4px 0 #B5A488;
+}
+
+.rpg-btn-stone:hover:not(:disabled) {
+  background-color: #FFFDF8;
+}
+
+.rpg-btn-stone:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #B5A488;
+}
+
+/* Ruby Crimson Danger / Salvage / Retreat Button */
+.rpg-btn-crimson {
+  background-color: #DC2626;
+  color: #FFFDF8;
+  text-shadow: 0 1.5px 0 #7F1D1D;
+  box-shadow: 0 4px 0 #991B1B;
+}
+
+.rpg-btn-crimson:hover:not(:disabled) {
+  background-color: #E83131;
+}
+
+.rpg-btn-crimson:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #991B1B;
+}
+
+/* Royal Amethyst Arcane / Epic Action Button */
+.rpg-btn-violet {
+  background-color: #7E22CE;
+  color: #FFFDF8;
+  text-shadow: 0 1.5px 0 #3B0764;
+  box-shadow: 0 4px 0 #4C1D95;
+}
+
+.rpg-btn-violet:hover:not(:disabled) {
+  background-color: #8E2BE2;
+}
+
+.rpg-btn-violet:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #4C1D95;
+}
+
+.rpg-btn-gold:disabled,
+.rpg-btn-emerald:disabled,
+.rpg-btn-stone:disabled,
+.rpg-btn-crimson:disabled,
+.rpg-btn-violet:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  filter: grayscale(0.3);
+  transform: translateY(1px);
+  box-shadow: 0 2px 0 rgba(30, 36, 54, 0.35);
+}
+
+/* ============================================================================
+ * Flat Cel-Shaded Jewel-Toned Rarity Accents (Matte, No Mirror Glare)
+ * ============================================================================ */
+
+.rarity-glow-blue {
+  border-color: #1E3A8A;
+  box-shadow: 0 4px 0 #93C5FD;
+}
+
+.rarity-glow-epic {
+  border-color: #4C1D95;
+  box-shadow: 0 4px 0 #C4B5FD;
+}
+
+.rarity-glow-legendary {
+  border-color: #78350F;
+  box-shadow: 0 4px 0 #FCD34D;
+}
+
+.rarity-glow-mystic,
+.rarity-border-mystic {
+  border-color: #831843;
+  box-shadow:
+    inset 0 0 0 2px rgba(219, 39, 119, 0.16),
+    0 4px 0 #F472B6;
+}
+
+/* Subtle matte Mystic tinted inner border (no harsh white mirror sweep) */
+.mystic-shimmer-overlay {
+  box-shadow: inset 0 0 0 2px rgba(219, 39, 119, 0.32);
+  background-color: transparent;
+}
+
+/* ============================================================================
+ * Game Juice & Micro-Animations
+ * ============================================================================ */
+
+@keyframes tab-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.anim-tab-enter {
+  animation: tab-enter 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+  68% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.anim-pop-in {
+  animation: pop-in 300ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes float-slow {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.anim-float-slow {
+  animation: float-slow 3s ease-in-out infinite;
+}
+
+/* Kept as clean matte utility (no white mirror glare stripe) */
+.anim-shine {
+  position: relative;
+}
+
+@keyframes forge-burst {
+  0% {
+    transform: scale(0.88);
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.75);
+  }
+  50% {
+    transform: scale(1.06);
+    box-shadow: 0 0 0 10px rgba(245, 158, 11, 0.22);
+  }
+  100% {
+    transform: none;
+    box-shadow: 0 0 0 18px rgba(245, 158, 11, 0);
+  }
+}
+
+.anim-forge-burst {
+  animation: forge-burst 480ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes ult-cutin {
+  0% {
+    opacity: 0;
+    transform: translateX(-105%) scale(0.95);
+  }
+  18% {
+    opacity: 1;
+    transform: translateX(0) scale(1.02);
+  }
+  26% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+  78% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(105%) scale(0.96);
+  }
+}
+
+.anim-ult-cutin {
+  animation: ult-cutin 750ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes loot-float {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.92);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.04);
+  }
+  75% {
+    opacity: 1;
+    transform: translateY(-20px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-30px) scale(0.96);
+  }
+}
+
+.anim-loot-float {
+  animation: loot-float 1150ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes upgrade-pulse {
+  0% {
+    box-shadow:
+      0 4px 0 #CBBDA4,
+      0 0 0 0 rgba(245, 158, 11, 0.8);
+  }
+  50% {
+    box-shadow:
+      0 4px 0 #F59E0B,
+      0 0 0 8px rgba(245, 158, 11, 0.25);
+  }
+  100% {
+    box-shadow:
+      0 4px 0 #CBBDA4,
+      0 0 0 14px rgba(245, 158, 11, 0);
+  }
+}
+
+.anim-upgrade-pulse {
+  animation: upgrade-pulse 650ms ease-out backwards;
+}
+
+@keyframes shake-sm {
+  0% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-3px);
+  }
+  40% {
+    transform: translateX(3px);
+  }
+  60% {
+    transform: translateX(-2px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.anim-shake-sm {
+  animation: shake-sm 260ms ease-in-out backwards;
+}
+
+/* ============================================================================
+ * Atmospheric Dark Dungeon Torchlight & Rising Ember Animations
+ * ============================================================================ */
+
+@keyframes torch-flicker {
+  0%,
+  100% {
+    opacity: 0.78;
+    transform: scale(1);
+  }
+  22% {
+    opacity: 0.96;
+    transform: scale(1.07);
+  }
+  44% {
+    opacity: 0.68;
+    transform: scale(0.95);
+  }
+  67% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  84% {
+    opacity: 0.82;
+    transform: scale(0.98);
+  }
+}
+
+.anim-torch-flicker {
+  animation: torch-flicker 2.7s ease-in-out infinite;
+  will-change: opacity, transform;
+}
+
+.anim-torch-flicker-alt {
+  animation: torch-flicker 3.3s ease-in-out -1.2s infinite;
+  will-change: opacity, transform;
+}
+
+@keyframes torch-dot {
+  0%,
+  100% {
+    opacity: 0.85;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+}
+
+.anim-torch-dot {
+  animation: torch-dot 1.9s ease-in-out infinite;
+}
+
+@keyframes ember-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.65);
+  }
+  18% {
+    opacity: 0.95;
+  }
+  65% {
+    opacity: 0.75;
+    transform: translate3d(7px, -46px, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-5px, -88px, 0) scale(0.35);
+  }
+}
+
+.anim-ember-rise {
+  animation: ember-rise 3.6s ease-out infinite;
+  will-change: opacity, transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-tab-enter,
+  .anim-pop-in,
+  .anim-float-slow,
+  .anim-forge-burst,
+  .anim-ult-cutin,
+  .anim-loot-float,
+  .anim-upgrade-pulse,
+  .anim-shake-sm,
+  .anim-torch-flicker,
+  .anim-torch-flicker-alt,
+  .anim-torch-dot,
+  .anim-ember-rise {
+    animation: none !important;
+  }
+
+  .rpg-btn-gold,
+  .rpg-btn-emerald,
+  .rpg-btn-stone,
+  .rpg-btn-crimson,
+  .rpg-btn-violet {
+    transition: none !important;
+  }
+}
+
+/* ============================================================================
+ * Safe-Area Helpers (Mobile / PWA) & Light Parchment Scrollbars
+ * ============================================================================ */
+
+.safe-bottom,
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-canvas);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #C5B597;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #AE9C7C;
+}
+
+/* ============================================================================
+ * Castle Gate & Catacombs Intro Overlay Exit Transition
+ * ============================================================================ */
+
+.castle-intro-overlay {
+  opacity: 1;
+  transition: opacity 450ms ease-out;
+}
+
+.castle-intro-overlay[data-closing] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.castle-intro-stage {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: max(100vw, 100dvh);
+  height: max(100vw, 100dvh);
+  transform: translate(-50%, -50%);
+}
+
+@media (min-aspect-ratio: 11/10) {
+  .castle-intro-stage {
+    transform: translate(-50%, -53%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .castle-intro-overlay {
+    transition-duration: 180ms;
+  }
+}

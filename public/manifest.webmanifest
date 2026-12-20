@@ -1,0 +1,20 @@
+{
+  "name": "Castle Explorer",
+  "short_name": "Castle Explorer",
+  "description": "Sunlit cel-shaded medieval fantasy Idle RPG & tactical auto-battler.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F5EFE3",
+  "theme_color": "#F5EFE3",
+  "categories": ["games", "rpg"],
+  "icons": [
+    {
+      "src": "/assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+- [x] Mats cuando empiezas a subir de level se vuelve algo demasiado, dejan de tener sentido. Habria que meter un multiplicador de gasto en el crafteo y en los upgrades del castillo. 
+- [x] Hay que balancear el daño base, creo que ahora mismo estamos over-powered desde el nivel 1. 
+- [x] Funcionalidad nueva de auto-play cuando acabas una ronda jugada, que automaticamente en 10 segundos se lanze la ronda si has vencido automaticamente. Haciendo ese concepto de full idle game que lo puedo dejar avanzando rondas hasta que wipee. 
+- [x] El equipo estoy haciendon +1 y croe que tenemos que nerfearlo. Creo que los base stats + % estan rotos. Suben a daños demasiado altos y oneshoteo boses. Un boss deberia de durar entre 30 segundos y 1 minuto. 
+- [x] Vamos a hacer un re-work a los bosses. Vamos a crear boses propios de cada biome, con habilidades propias. Boses.
+    - Lvl 10: Orco con una Espada gigante. Que pegue los golpes a mele hard. Que tenga un charge random a un ranged y que tenga un stun. 
+    - Lvl 20: Un Rogue, que se vuelva invisible cada 5 segundos y que tire dagas a los personajes a mele. Cada 30 segundos se vuelve invulnerable durante 2 segundos y tira una skill que hace un 40% del daño de la vida del personaje. Ademas cada 5 segundos tira 2 dagas que hacen un 20% del daño de la vida del personaje. 
+    - Lvl 30: Un Boss que invoque enemigos. Conforme va perdiendo vida va invocando mas enemigos. 
+    - Lvl 40: Un Mago, que blikea cada 5 segundos a una posicion aleatoria y que invoque una skill que haga daño en area. Ademas tiene un escudo de mana cada 30 segundos que hay que romper antes. Ademas invoca una ola de fuego que atraviesa toda la pantalla y hace un 60% del daño de la vida del personaje. 
+    - Lvl 50: Un Caldero, que invoca a todos los anteriores boses de 1 en uno. Cada uno que invoca aumenta un 10% vida, daño, armadura de los anteriores. Tienen las mismas skills. Cuando matas a todos entonces el calcero sale una cuenta atras de 30 segundos que tiene que morir nates de 20 segundos y ese caldeor tiene 2 veces la vida normal del 1º boss. 
