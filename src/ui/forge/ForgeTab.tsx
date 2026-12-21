@@ -19,17 +19,21 @@ import {
   RARITY_ORDER,
 } from '../../data';
 import {
+  SET_ALLOWED_ARCHETYPES,
   SET_CRAFT_BOSS_MATERIAL_COST,
   canAffordMaterials,
+  canHeroEquipItem,
   compareItemToHeroSlot,
   formatMultiplier,
   formatNumber,
   formatPercent,
   getBagCapacity,
+  getEligibleHeroIdsForItem,
   getForgeCost,
   getForgeCostDiscountMult,
   getForgeCostSpendMultiplier,
   getForgeRarityWeights,
+  getHeroIdForArchetype,
   getUnequippedItemCount,
   isForgeTierUnlocked,
   salvageItem,
@@ -40,6 +44,7 @@ import type {
   GearItem,
   GearSlot,
   HeroId,
+  ItemArchetype,
   MaterialsMap,
   Rarity,
   RarityWeights,
@@ -47,6 +52,7 @@ import type {
   SetId,
 } from '../../types/game';
 import {
+  ARCHETYPE_STYLES,
   CastleBanner,
   GearCard,
   HeroPortrait,
@@ -64,6 +70,7 @@ export interface ForgeTabProps {
     tier: ForgeTier,
     count: 1 | 5,
     setId?: SetId | null,
+    archetype?: ItemArchetype,
   ) => GearItem[];
   onEquipItem: (heroId: HeroId, itemId: string) => void;
   onSalvageItem: (itemId: string) => void;
@@ -180,6 +187,10 @@ function RarityOddsBar({
 }
 
 function getBestUpgradeHeroForItem(item: GearItem, save: SaveDataV1): HeroId {
+  if (item.archetype) {
+    return getHeroIdForArchetype(item.archetype);
+  }
+
   let bestHero: HeroId = save.party.activeHeroIds[0] ?? 'valeria';
   let bestDelta = Number.NEGATIVE_INFINITY;
 
@@ -188,7 +199,7 @@ function getBestUpgradeHeroForItem(item: GearItem, save: SaveDataV1): HeroId {
     ...HERO_LIST.map((h) => h.id).filter(
       (id) => !save.party.activeHeroIds.includes(id),
     ),
-  ];
+  ].filter((heroId) => canHeroEquipItem(heroId, item));
 
   for (const heroId of ordered) {
     const { gsDelta } = compareItemToHeroSlot(item, heroId, save);
@@ -233,8 +244,15 @@ function ForgedShowcaseCard({
 
   const existsInInventory = save.inventory.some((i) => i.id === item.id);
   const equippedByName = findEquippedHeroName(item.id, save);
-  const comparison = compareItemToHeroSlot(item, targetHeroId, save);
+  const eligibleHeroIds = getEligibleHeroIdsForItem(item);
+  const effectiveTargetHeroId = canHeroEquipItem(targetHeroId, item)
+    ? targetHeroId
+    : (eligibleHeroIds[0] ?? targetHeroId);
+  const comparison = compareItemToHeroSlot(item, effectiveTargetHeroId, save);
   const salvageYield = salvageItem(item, save.castle.blacksmithLevel);
+  const ownerArchetypeMeta = item.archetype
+    ? ARCHETYPE_STYLES[item.archetype]
+    : null;
 
   return (
     <div
@@ -247,7 +265,7 @@ function ForgedShowcaseCard({
         gsDelta={
           existsInInventory && !equippedByName ? comparison.gsDelta : undefined
         }
-        comparisonLabel={`vs ${HEROES_BY_ID[targetHeroId].name}'s ${SLOT_LABELS[item.slot]}`}
+        comparisonLabel={`vs ${HEROES_BY_ID[effectiveTargetHeroId].name}'s ${SLOT_LABELS[item.slot]}`}
         actions={
           !existsInInventory ? (
             <span className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-extrabold text-ink-secondary">
@@ -261,71 +279,122 @@ function ForgedShowcaseCard({
             </span>
           ) : (
             <div className="flex w-full flex-col gap-2">
-              {/* Hero quick-pick strip with real HeroPortraits for 1-tap Equip */}
-              <div className="grid grid-cols-5 gap-1">
-                {HERO_LIST.map((hero) => {
-                  const selected = hero.id === targetHeroId;
-                  const { gsDelta } = compareItemToHeroSlot(
-                    item,
-                    hero.id,
-                    save,
-                  );
-                  return (
-                    <button
-                      key={hero.id}
-                      type="button"
-                      onClick={() => {
-                        SoundFX.playClick();
-                        setTargetHeroId(hero.id);
-                      }}
-                      aria-pressed={selected}
-                      className={`flex min-h-[64px] flex-col items-center justify-center rounded-xl border-2 px-1 py-1 text-center transition-all focus-visible:outline-2 focus-visible:outline-accent-gold ${
-                        selected
-                          ? 'border-[#1E2436] bg-amber-100 text-[#1E2436] shadow-[0_2px_0_#92400E]'
-                          : 'border-[#D4C5AA] bg-castle-surface text-ink-secondary hover:border-[#262C40]'
-                      }`}
-                    >
-                      <HeroPortrait
-                        heroId={hero.id}
-                        skinId={save.heroes[hero.id]?.activeSkin ?? 'classic'}
-                        size="xs"
-                        shape="circle"
-                        active={selected}
-                      />
-                      <span className="mt-0.5 w-full truncate text-[10px] font-extrabold text-[#1E2436]">
-                        {hero.name}
+              {eligibleHeroIds.length === 1 ? (
+                /* Single class-bound hero strip */
+                <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-[#1E2436] bg-amber-50/90 px-2.5 py-1.5 shadow-[0_2px_0_#CBBDA4]">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <HeroPortrait
+                      heroId={effectiveTargetHeroId}
+                      skinId={
+                        save.heroes[effectiveTargetHeroId]?.activeSkin ??
+                        'classic'
+                      }
+                      size="xs"
+                      shape="circle"
+                      active
+                    />
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="truncate text-xs font-extrabold text-[#1E2436]">
+                          {HEROES_BY_ID[effectiveTargetHeroId].name}
+                        </span>
+                        {ownerArchetypeMeta && (
+                          <span
+                            className={`cel-badge rounded px-1.5 py-0.5 text-[9px] tracking-wide uppercase ${ownerArchetypeMeta.badgeClass}`}
+                          >
+                            {ownerArchetypeMeta.label} ONLY
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-[10px] font-semibold text-ink-secondary">
+                        vs current {SLOT_LABELS[item.slot]}
                       </span>
-                      <span
-                        className={`text-[10px] font-extrabold tabular-nums ${
-                          gsDelta > 0
-                            ? 'text-emerald-700'
-                            : gsDelta < 0
-                              ? 'text-red-700'
-                              : 'text-ink-muted'
+                    </div>
+                  </div>
+                  <span
+                    className={`shrink-0 text-xs font-extrabold tabular-nums ${
+                      comparison.gsDelta > 0
+                        ? 'text-emerald-700'
+                        : comparison.gsDelta < 0
+                          ? 'text-red-700'
+                          : 'text-ink-muted'
+                    }`}
+                  >
+                    {comparison.gsDelta > 0
+                      ? `+${formatNumber(comparison.gsDelta)} GS`
+                      : comparison.gsDelta < 0
+                        ? `-${formatNumber(Math.abs(comparison.gsDelta))} GS`
+                        : '±0 GS'}
+                  </span>
+                </div>
+              ) : (
+                /* Hero quick-pick strip for legacy untagged items */
+                <div className="grid grid-cols-5 gap-1">
+                  {eligibleHeroIds.map((heroId) => {
+                    const hero = HEROES_BY_ID[heroId];
+                    const selected = hero.id === effectiveTargetHeroId;
+                    const { gsDelta } = compareItemToHeroSlot(
+                      item,
+                      hero.id,
+                      save,
+                    );
+                    return (
+                      <button
+                        key={hero.id}
+                        type="button"
+                        onClick={() => {
+                          SoundFX.playClick();
+                          setTargetHeroId(hero.id);
+                        }}
+                        aria-pressed={selected}
+                        className={`flex min-h-[64px] flex-col items-center justify-center rounded-xl border-2 px-1 py-1 text-center transition-all focus-visible:outline-2 focus-visible:outline-accent-gold ${
+                          selected
+                            ? 'border-[#1E2436] bg-amber-100 text-[#1E2436] shadow-[0_2px_0_#92400E]'
+                            : 'border-[#D4C5AA] bg-castle-surface text-ink-secondary hover:border-[#262C40]'
                         }`}
                       >
-                        {gsDelta > 0
-                          ? `+${formatNumber(gsDelta)}`
-                          : gsDelta < 0
-                            ? `-${formatNumber(Math.abs(gsDelta))}`
-                            : '0'}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+                        <HeroPortrait
+                          heroId={hero.id}
+                          skinId={save.heroes[hero.id]?.activeSkin ?? 'classic'}
+                          size="xs"
+                          shape="circle"
+                          active={selected}
+                        />
+                        <span className="mt-0.5 w-full truncate text-[10px] font-extrabold text-[#1E2436]">
+                          {hero.name}
+                        </span>
+                        <span
+                          className={`text-[10px] font-extrabold tabular-nums ${
+                            gsDelta > 0
+                              ? 'text-emerald-700'
+                              : gsDelta < 0
+                                ? 'text-red-700'
+                                : 'text-ink-muted'
+                          }`}
+                        >
+                          {gsDelta > 0
+                            ? `+${formatNumber(gsDelta)}`
+                            : gsDelta < 0
+                              ? `-${formatNumber(Math.abs(gsDelta))}`
+                              : '0'}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => {
                     SoundFX.playClick();
-                    onEquipItem(targetHeroId, item.id);
+                    onEquipItem(effectiveTargetHeroId, item.id);
                   }}
                   className="rpg-btn-emerald inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-xs focus-visible:outline-2 focus-visible:outline-[#1E2436]"
                 >
                   <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                  Equip to {HEROES_BY_ID[targetHeroId].name}
+                  Equip to {HEROES_BY_ID[effectiveTargetHeroId].name}
                 </button>
 
                 <button
@@ -376,6 +445,9 @@ export function ForgeTab({
   const [selectedSlot, setSelectedSlot] = useState<GearSlot>('weapon');
   const [selectedTier, setSelectedTier] = useState<ForgeTier>('standard');
   const [selectedSetId, setSelectedSetId] = useState<SetId | null>(null);
+  const [targetSetArchetype, setTargetSetArchetype] = useState<
+    ItemArchetype | 'random'
+  >('random');
   const [inspectedLockedSetId, setInspectedLockedSetId] =
     useState<SetId | null>(null);
   const [lastForged, setLastForged] = useState<{
@@ -416,6 +488,17 @@ export function ForgeTab({
   const selectedSetDef = effectiveSelectedSetId
     ? GEAR_SETS_BY_ID[effectiveSelectedSetId]
     : null;
+  const allowedSetArchetypes: readonly ItemArchetype[] = effectiveSelectedSetId
+    ? SET_ALLOWED_ARCHETYPES[effectiveSelectedSetId]
+    : [];
+  const effectiveTargetArchetype: ItemArchetype | undefined =
+    allowedSetArchetypes.length === 1
+      ? allowedSetArchetypes[0]
+      : allowedSetArchetypes.length > 1 &&
+          targetSetArchetype !== 'random' &&
+          allowedSetArchetypes.includes(targetSetArchetype)
+        ? targetSetArchetype
+        : undefined;
   const inspectedLockedSetDef =
     selectedTier === 'master' &&
     inspectedLockedSetId !== null &&
@@ -498,6 +581,7 @@ export function ForgeTab({
       selectedTier,
       count,
       effectiveSelectedSetId,
+      effectiveTargetArchetype,
     );
     if (crafted.length > 0) {
       const highestRarity = getHighestRarity(crafted);
@@ -869,7 +953,7 @@ export function ForgeTab({
 
             {/* Selected Unlocked Set Details Panel */}
             {selectedSetDef && (
-              <div className="rpg-panel space-y-1 p-2.5 text-[11px]">
+              <div className="rpg-panel space-y-1.5 p-2.5 text-[11px]">
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <div className="flex min-w-0 items-center gap-1.5">
                     <SetCrestIcon setId={selectedSetDef.id} size={18} />
@@ -880,7 +964,64 @@ export function ForgeTab({
                       · {selectedSetDef.idealRole}
                     </span>
                   </div>
+                  {allowedSetArchetypes.length === 1 && (
+                    <span
+                      className={`cel-badge rounded px-1.5 py-0.5 text-[9px] tracking-wide uppercase ${
+                        ARCHETYPE_STYLES[allowedSetArchetypes[0]].badgeClass
+                      }`}
+                    >
+                      {HEROES_BY_ID[getHeroIdForArchetype(allowedSetArchetypes[0])].name}{' '}
+                      · {ARCHETYPE_STYLES[allowedSetArchetypes[0]].label}
+                    </span>
+                  )}
                 </div>
+
+                {allowedSetArchetypes.length > 1 && (
+                  <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                    <span className="text-[10px] font-extrabold text-ink-secondary uppercase">
+                      Class:
+                    </span>
+                    <button
+                      type="button"
+                      aria-pressed={effectiveTargetArchetype === undefined}
+                      onClick={() => {
+                        SoundFX.playClick();
+                        setTargetSetArchetype('random');
+                      }}
+                      className={`rounded-md border px-2 py-0.5 text-[10px] font-extrabold transition-all ${
+                        effectiveTargetArchetype === undefined
+                          ? 'border-[#1E2436] bg-[#FDE68A] text-[#1E2436] shadow-[0_1.5px_0_#92400E]'
+                          : 'border-[#C5B597] bg-[#F4ECDC] text-ink-secondary hover:border-[#262C40]'
+                      }`}
+                    >
+                      Random
+                    </button>
+                    {allowedSetArchetypes.map((arch) => {
+                      const active = effectiveTargetArchetype === arch;
+                      const meta = ARCHETYPE_STYLES[arch];
+                      const owner = HEROES_BY_ID[getHeroIdForArchetype(arch)];
+                      return (
+                        <button
+                          key={arch}
+                          type="button"
+                          aria-pressed={active}
+                          title={`Craft for ${owner.name} (${meta.label})`}
+                          onClick={() => {
+                            SoundFX.playClick();
+                            setTargetSetArchetype(arch);
+                          }}
+                          className={`rounded-md border px-2 py-0.5 text-[10px] font-extrabold transition-all ${
+                            active
+                              ? `border-[#1E2436] shadow-[0_1.5px_0_#1E2436] ${meta.badgeClass}`
+                              : 'border-[#C5B597] bg-[#F4ECDC] text-ink-secondary hover:border-[#262C40]'
+                          }`}
+                        >
+                          {meta.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
 
                 <div className="flex items-start gap-1.5">
                   <span className="cel-badge mt-0.5 shrink-0 rounded bg-emerald-100 px-1 py-0.5 text-[9px] leading-none text-emerald-900 tabular-nums">

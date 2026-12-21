@@ -1,5 +1,7 @@
 export * from './GameArt';
+export { useWakeLock } from './useWakeLock';
 export {
+  ARCHETYPE_STYLES,
   GearCard,
   MaterialChips,
   MaterialIcon,
@@ -13,6 +15,7 @@ export {
   formatStatModifier,
 } from './GearCard';
 export type {
+  ArchetypeStyleMeta,
   GearCardProps,
   MaterialChipsProps,
   MaterialMeta,

@@ -3,6 +3,7 @@ import { EVOLUTION_MAX_FLOOR, HERO_IDS, isValidHeroSkinId } from '../data';
 import {
   addMaterials,
   allocateTalentNode,
+  canHeroEquipItem,
   collectIdleLoot,
   computeIdleMetrics,
   computeOfflineProgress,
@@ -50,6 +51,7 @@ import type {
   HeroId,
   HeroSaveState,
   HeroSkinId,
+  ItemArchetype,
   MaterialsMap,
   OfflineSummary,
   PartyPreset,
@@ -243,8 +245,13 @@ export interface GameStoreState {
     tier: ForgeTier,
     count: 1 | 5,
     setId?: SetId | null,
+    archetype?: ItemArchetype,
   ) => GearItem[];
-  craftSet: (setId: SetId, slot: GearSlot) => GearItem | null;
+  craftSet: (
+    setId: SetId,
+    slot: GearSlot,
+    archetype?: ItemArchetype,
+  ) => GearItem | null;
   upgradeBuilding: (buildingId: CastleBuildingId) => void;
 
   // Active Combat Lifecycle
@@ -746,7 +753,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   equipItem: (heroId, itemId) => {
     const { save } = get();
     const item = save.inventory.find((i) => i.id === itemId);
-    if (!item) return;
+    if (!item || !canHeroEquipItem(heroId, item)) return;
 
     const key = slotToEquipmentKey(item.slot);
     if (save.heroes[heroId].equipment[key] === itemId) return;
@@ -937,7 +944,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     set({ save: persistImmediate(nextSave) });
   },
 
-  craftStandard: (slot, tier, count, setId) => {
+  craftStandard: (slot, tier, count, setId, archetype) => {
     const { save } = get();
     const effectiveCount =
       count === 5 && save.castle.blacksmithLevel >= 10 ? 5 : 1;
@@ -951,7 +958,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         slot,
         tier,
         undefined,
-        undefined,
+        archetype,
         setId ?? undefined,
       );
       if (!res.ok) break;
@@ -965,9 +972,9 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     return crafted;
   },
 
-  craftSet: (setId, slot) => {
+  craftSet: (setId, slot, archetype) => {
     const { save } = get();
-    const res = craftSetItem(save, setId, slot);
+    const res = craftSetItem(save, setId, slot, undefined, archetype);
     if (!res.ok) return null;
     set({ save: persistImmediate(res.nextSave) });
     return res.item;

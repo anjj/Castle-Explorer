@@ -89,23 +89,28 @@ export interface ArchetypeStyleMeta {
 export const ARCHETYPE_STYLES: Record<ItemArchetype, ArchetypeStyleMeta> = {
   tank: {
     label: 'TANK',
-    title: 'Tank gear — rolls Armor, Stamina & Attack Damage',
+    title: 'Tank only (Valeria) — rolls Armor, Stamina & Attack Damage',
     badgeClass: 'bg-[#DCE7F5] text-[#1E3A5F]',
-  },
-  dps: {
-    label: 'DPS',
-    title: 'Melee / Ranged DPS gear — rolls Attack Damage, Attack Speed & Stamina',
-    badgeClass: 'bg-[#FFE4D6] text-[#9A2B18]',
-  },
-  caster: {
-    label: 'CASTER',
-    title: 'Caster gear — rolls Spell Damage, Casting Speed & Stamina',
-    badgeClass: 'bg-[#EDE9FE] text-[#4C1D95]',
   },
   healer: {
     label: 'HEALER',
-    title: 'Healer gear — rolls Casting Speed, Plus Healing & Stamina',
+    title: 'Healer only (Lyra) — rolls Casting Speed, Plus Healing & Stamina',
     badgeClass: 'bg-[#D1FAE5] text-[#065F46]',
+  },
+  melee: {
+    label: 'MELEE',
+    title: 'Melee DPS only (Kael) — rolls Attack Damage, Attack Speed & Stamina',
+    badgeClass: 'bg-[#FEE2E2] text-[#991B1B]',
+  },
+  ranged: {
+    label: 'RANGED',
+    title: 'Ranged DPS only (Sylva) — rolls Attack Damage, Attack Speed & Stamina',
+    badgeClass: 'bg-[#DCFCE7] text-[#166534]',
+  },
+  caster: {
+    label: 'MAGE',
+    title: 'Mage only (Morgana) — rolls Spell Damage, Casting Speed & Stamina',
+    badgeClass: 'bg-[#EDE9FE] text-[#4C1D95]',
   },
 };
 
@@ -333,6 +338,7 @@ export function GearCard({
         <GearArtwork
           slot={item.slot}
           rarity={item.rarity}
+          archetype={item.archetype}
           setId={item.setId}
           iLvl={item.iLvl}
           evolution={item.evolution}

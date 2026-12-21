@@ -8,3 +8,5 @@
     - Lvl 30: Un Boss que invoque enemigos. Conforme va perdiendo vida va invocando mas enemigos. 
     - Lvl 40: Un Mago, que blikea cada 5 segundos a una posicion aleatoria y que invoque una skill que haga daño en area. Ademas tiene un escudo de mana cada 30 segundos que hay que romper antes. Ademas invoca una ola de fuego que atraviesa toda la pantalla y hace un 60% del daño de la vida del personaje. 
     - Lvl 50: Un Caldero, que invoca a todos los anteriores boses de 1 en uno. Cada uno que invoca aumenta un 10% vida, daño, armadura de los anteriores. Tienen las mismas skills. Cuando matas a todos entonces el calcero sale una cuenta atras de 30 segundos que tiene que morir nates de 20 segundos y ese caldeor tiene 2 veces la vida normal del 1º boss. 
+- [x] Mantener la pantalla activa durante combate / Auto-Play (Screen Wake Lock API con re-adquisición al volver a primer plano): al jugar en navegador móvil la pantalla se apaga antes de terminar el nivel y se pierde el concepto de dejarlo avanzando en Auto-Play.
+- [x] Revisar las puertas de spawn superior e inferior en la arena de combate: actualmente aparecen cortadas en los bordes del canvas.

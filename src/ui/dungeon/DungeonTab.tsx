@@ -417,7 +417,7 @@ export function DungeonTab({
   );
 
   return (
-    <div className="space-y-3.5 pb-2">
+    <div className="space-y-2.5 pb-1">
       {/* =====================================================================
           TOP CARD — ACTIVE PUSH / BOSS REPLAY (Dark Torchlit Dungeon Banner + Light UI)
          ===================================================================== */}
@@ -437,7 +437,7 @@ export function DungeonTab({
                 : `${activeZone.tagline} · Replay`
           }
           priority="high"
-          heightClass="h-44 sm:h-48"
+          heightClass="h-28 sm:h-32"
           className="rounded-none rounded-t-[14px] border-0 border-b-2 border-[#1E2436] shadow-none"
           badge={
             <span
@@ -476,7 +476,7 @@ export function DungeonTab({
         <details className="dungeon-depths-disclosure bg-[#F4ECDC] border-b border-[#D8CBB3]">
           <summary
             onClick={() => SoundFX.playClick()}
-            className="cursor-pointer select-none px-3 py-2 flex items-center justify-between gap-2 hover:bg-[#EFE5D2] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-gold"
+            className="cursor-pointer select-none px-3 py-1.5 flex items-center justify-between gap-2 hover:bg-[#EFE5D2] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-gold"
           >
             <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-ink-secondary min-w-0">
               <ChevronDown
@@ -623,7 +623,7 @@ export function DungeonTab({
         </details>
 
         {/* Warm Ivory Card Body */}
-        <div className="px-3.5 py-3 space-y-2.5">
+        <div className="px-3 py-2 space-y-2">
           {evolution > 0 && (
             <div className="flex items-center gap-1.5 rounded-lg border-[1.5px] border-[#1E2436] bg-[#F3E8FF] px-2.5 py-1.5 text-[11px] font-extrabold text-[#6B21A8] tabular-nums">
               <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -682,7 +682,7 @@ export function DungeonTab({
 
           {/* Optional Replay Selector */}
           {highestCleared >= 1 && (
-            <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+            <div className="flex items-center gap-1 flex-wrap">
               <span className="text-[10px] font-extrabold uppercase tracking-wider text-ink-secondary mr-0.5">
                 Target:
               </span>
@@ -694,9 +694,9 @@ export function DungeonTab({
                     setPeekFloor(null);
                     setReplayFloor(null);
                   }}
-                  className={`min-h-[34px] px-2.5 rounded-lg text-[11px] font-extrabold border-2 transition-all ${
+                  className={`min-h-[28px] px-2 rounded-lg text-[11px] font-extrabold border-2 transition-all ${
                     !isPeekingLocked && replayFloor === null
-                      ? 'bg-amber-100 border-[#1E2436] text-[#78350F] shadow-[0_2px_0_#D97706]'
+                      ? 'bg-amber-100 border-[#1E2436] text-[#78350F] shadow-[0_1.5px_0_#D97706]'
                       : 'bg-[#F4ECDC] border-[#C5B597] text-ink-secondary hover:text-ink-primary'
                   }`}
                 >
@@ -716,9 +716,9 @@ export function DungeonTab({
                     setPeekFloor(null);
                     setReplayFloor(bf);
                   }}
-                  className={`min-h-[34px] px-2.5 rounded-lg text-[11px] font-extrabold border-2 inline-flex items-center gap-1 transition-all ${
+                  className={`min-h-[28px] px-2 rounded-lg text-[11px] font-extrabold border-2 inline-flex items-center gap-1 transition-all ${
                     isActiveBossTarget
-                      ? 'bg-rose-100 border-[#1E2436] text-rose-900 shadow-[0_2px_0_#DC2626]'
+                      ? 'bg-rose-100 border-[#1E2436] text-rose-900 shadow-[0_1.5px_0_#DC2626]'
                       : 'bg-[#F4ECDC] border-[#C5B597] text-ink-secondary hover:text-rose-800'
                   }`}
                 >
@@ -735,9 +735,9 @@ export function DungeonTab({
                     setPeekFloor(null);
                     setReplayFloor(highestCleared);
                   }}
-                  className={`min-h-[34px] px-2.5 rounded-lg text-[11px] font-extrabold border-2 transition-all ${
+                  className={`min-h-[28px] px-2 rounded-lg text-[11px] font-extrabold border-2 transition-all ${
                     !isPeekingLocked && replayFloor === highestCleared
-                      ? 'bg-sky-100 border-[#1E2436] text-sky-900 shadow-[0_2px_0_#0284C7]'
+                      ? 'bg-sky-100 border-[#1E2436] text-sky-900 shadow-[0_1.5px_0_#0284C7]'
                       : 'bg-[#F4ECDC] border-[#C5B597] text-ink-secondary hover:text-ink-primary'
                   }`}
                 >
@@ -776,7 +776,7 @@ export function DungeonTab({
           {/* Primary CTA (or Locked Depth Preview Notice + Return button) */}
           {isPeekingLocked ? (
             <div className="flex items-center gap-2">
-              <div className="flex-1 min-h-[48px] px-3 rounded-xl bg-[#F4ECDC] border-2 border-[#C5B597] text-ink-secondary text-xs font-bold flex items-center gap-2">
+              <div className="flex-1 min-h-[42px] px-3 rounded-xl bg-[#F4ECDC] border-2 border-[#C5B597] text-ink-secondary text-xs font-bold flex items-center gap-2">
                 <Lock className="h-4 w-4 text-ink-muted shrink-0" aria-hidden="true" />
                 <span className="truncate">
                   Clear Floor {selectedActiveFloor - 1} to unlock {activeWingName}
@@ -789,7 +789,7 @@ export function DungeonTab({
                   setPeekFloor(null);
                   setReplayFloor(null);
                 }}
-                className="rpg-btn-gold min-h-[48px] px-3.5 rounded-xl text-xs inline-flex items-center gap-1.5 shrink-0"
+                className="rpg-btn-gold min-h-[42px] px-3 rounded-xl text-xs inline-flex items-center gap-1.5 shrink-0"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 Push F{nextPushFloor}
@@ -802,7 +802,7 @@ export function DungeonTab({
                 SoundFX.playClick();
                 setPreBattleOpen(true);
               }}
-              className="rpg-btn-gold w-full min-h-[50px] rounded-xl text-sm inline-flex items-center justify-center gap-2"
+              className="rpg-btn-gold w-full min-h-[42px] rounded-xl text-sm inline-flex items-center justify-center gap-2"
             >
               <Swords className="h-4 w-4" aria-hidden="true" />
               <span>Prepare & Start</span>
@@ -812,46 +812,151 @@ export function DungeonTab({
       </section>
 
       {/* =====================================================================
-          BOTTOM PANEL — IDLE EXPEDITION ENGINE (Light Card + Dark Torchlit Diorama)
+          BOTTOM PANEL — COMPACT IDLE EXPEDITION ENGINE (Zero-Scroll Mobile Layout)
          ===================================================================== */}
       <section
         aria-label="Idle Expedition Engine"
         className="rpg-card overflow-hidden"
       >
-        <div className="px-3.5 py-2.5 border-b-2 border-[#1E2436] bg-[#F4ECDC] flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <div className="h-6 w-6 rounded-lg bg-emerald-100 border-[1.5px] border-[#1E2436] flex items-center justify-center shadow-[0_1.5px_0_#059669]">
-              <Flame className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+        {/* Unified Header + Inline Floor Stepper + Quick Jump + Speed Pill */}
+        <div className="px-2.5 py-1.5 border-b-2 border-[#1E2436] bg-[#F4ECDC] flex items-center justify-between gap-1.5">
+          {idleUnlocked && currentIdleMetrics ? (
+            <>
+              <div className="flex items-center gap-1 min-w-0">
+                <div className="h-6 w-6 rounded-lg bg-emerald-100 border-[1.5px] border-[#1E2436] flex items-center justify-center shrink-0 shadow-[0_1.5px_0_#059669]">
+                  <Flame className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                </div>
+                <button
+                  type="button"
+                  disabled={idleFloor <= 1}
+                  onClick={() => handleSelectIdleFloor(idleFloor - 1)}
+                  aria-label="Previous idle floor"
+                  className="rpg-btn-stone h-7 w-7 rounded-lg flex items-center justify-center shrink-0"
+                >
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <div className="flex items-center gap-1 px-0.5 min-w-0">
+                  <span className="font-display text-xs font-extrabold uppercase tracking-wide text-ink-primary tabular-nums whitespace-nowrap">
+                    Idle F{idleFloor}
+                    {evolution > 0 ? `+${evolution}` : ''}
+                  </span>
+                  {currentIdleMetrics.isSweetSpot && (
+                    <span
+                      title="Sweet Spot — Best Mats/h"
+                      className="inline-flex items-center justify-center h-4 w-4 rounded-full bg-amber-100 border border-[#1E2436] shrink-0"
+                    >
+                      <Star className="h-2.5 w-2.5 text-[#D97706] fill-[#F59E0B]" aria-hidden="true" />
+                    </span>
+                  )}
+                  {idleFloorType === 'boss' && (
+                    <span
+                      title="Boss Floor"
+                      className="inline-flex items-center justify-center h-4 w-4 rounded-full bg-rose-100 border border-[#1E2436] shrink-0"
+                    >
+                      <Crown className="h-2.5 w-2.5 text-amber-600" aria-hidden="true" />
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  disabled={idleFloor >= highestCleared}
+                  onClick={() => handleSelectIdleFloor(idleFloor + 1)}
+                  aria-label="Next idle floor"
+                  className="rpg-btn-stone h-7 w-7 rounded-lg flex items-center justify-center shrink-0"
+                >
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1 shrink-0">
+                {highestCleared > 1 && sweetSpotMetrics && (
+                  <button
+                    type="button"
+                    onClick={() => handleSelectIdleFloor(sweetSpotMetrics.floor)}
+                    title={`Best Mats/h (Floor ${sweetSpotMetrics.floor})`}
+                    className={`h-6 px-1.5 rounded-md text-[10px] font-extrabold border-[1.5px] inline-flex items-center gap-0.5 transition-all tabular-nums ${
+                      idleFloor === sweetSpotMetrics.floor
+                        ? 'bg-amber-100 border-[#1E2436] text-[#78350F] shadow-[0_1.5px_0_#D97706]'
+                        : 'bg-amber-50/80 border-amber-500/80 text-[#92400E] hover:bg-amber-100'
+                    }`}
+                  >
+                    <Star className="h-2.5 w-2.5 text-[#D97706] fill-[#F59E0B]" aria-hidden="true" />
+                    F{sweetSpotMetrics.floor}
+                  </button>
+                )}
+                {highestCleared > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => handleSelectIdleFloor(highestCleared)}
+                    title={`Max Cleared Floor (F${highestCleared})`}
+                    className={`h-6 px-1.5 rounded-md text-[10px] font-extrabold border-[1.5px] transition-all tabular-nums ${
+                      idleFloor === highestCleared
+                        ? 'bg-sky-100 border-[#1E2436] text-sky-900 shadow-[0_1.5px_0_#0284C7]'
+                        : 'bg-[#FFFDF8] border-[#C5B597] text-ink-secondary hover:text-ink-primary'
+                    }`}
+                  >
+                    Max
+                  </button>
+                )}
+                <span className="cel-badge gap-0.5 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] text-emerald-900 tabular-nums">
+                  <Zap className="h-2.5 w-2.5 text-emerald-700" aria-hidden="true" />
+                  {currentIdleMetrics.speedFactor.toFixed(2)}×
+                </span>
+              </div>
+            </>
+          ) : (
+            <div className="flex items-center gap-2">
+              <div className="h-6 w-6 rounded-lg bg-emerald-100 border-[1.5px] border-[#1E2436] flex items-center justify-center shadow-[0_1.5px_0_#059669]">
+                <Flame className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+              </div>
+              <h2 className="font-display text-xs font-extrabold uppercase tracking-wider text-ink-primary">
+                Idle Expedition Engine
+              </h2>
             </div>
-            <h2 className="font-display text-xs font-extrabold uppercase tracking-wider text-ink-primary">
-              Idle Expedition Engine
-            </h2>
-          </div>
-          {idleUnlocked && currentIdleMetrics && (
-            <span className="cel-badge gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] text-emerald-900 tabular-nums">
-              <Zap className="h-3 w-3 text-emerald-700" aria-hidden="true" />
-              {currentIdleMetrics.speedFactor.toFixed(2)}× Speed
-            </span>
           )}
         </div>
 
+        {/* Optional Slim Cleared-Boss Idle Quick-Jump Strip (only after F10 cleared) */}
+        {idleUnlocked && clearedBossFloors.length > 0 && (
+          <div className="px-2.5 py-1 bg-[#FAF5EA] border-b border-[#D8CBB3] flex items-center gap-1 flex-wrap">
+            <span className="text-[9px] font-extrabold uppercase tracking-wider text-ink-secondary">
+              Bosses:
+            </span>
+            {clearedBossFloors.map((bf) => (
+              <button
+                key={bf}
+                type="button"
+                onClick={() => handleSelectIdleFloor(bf)}
+                className={`h-5 px-1.5 rounded-md text-[10px] font-extrabold border inline-flex items-center gap-0.5 transition-all tabular-nums ${
+                  idleFloor === bf
+                    ? 'bg-rose-100 border-[#1E2436] text-rose-900 shadow-[0_1px_0_#DC2626]'
+                    : 'bg-[#FFFDF8] border-[#C5B597] text-ink-secondary hover:text-rose-800'
+                }`}
+              >
+                <Crown className="h-2.5 w-2.5 text-amber-600" aria-hidden="true" />
+                F{bf}
+              </button>
+            ))}
+          </div>
+        )}
+
         {!idleUnlocked || !currentIdleMetrics ? (
-          <div className="p-5 text-center space-y-2.5">
-            <div className="mx-auto h-12 w-12 rounded-2xl bg-[#F4ECDC] border-2 border-[#1E2436] flex items-center justify-center shadow-[0_3px_0_#CBBDA4]">
-              <Lock className="h-5 w-5 text-[#6E5C41]" aria-hidden="true" />
+          <div className="p-3 flex items-center gap-3">
+            <div className="h-10 w-10 rounded-xl bg-[#F4ECDC] border-2 border-[#1E2436] flex items-center justify-center shrink-0 shadow-[0_2px_0_#CBBDA4]">
+              <Lock className="h-4 w-4 text-[#6E5C41]" aria-hidden="true" />
             </div>
-            <h3 className="font-display text-sm font-extrabold text-ink-primary">
-              Clear Floor 1 to unlock Idle Farming
-            </h3>
-            <p className="text-xs text-ink-secondary max-w-[320px] mx-auto leading-relaxed">
-              Conquer Floor 1 in Active Combat to deploy your party on continuous
-              Idle clears, earning gear and materials automatically — even while
-              offline.
-            </p>
+            <div className="min-w-0">
+              <h3 className="font-display text-xs font-extrabold text-ink-primary">
+                Clear Floor 1 to unlock Idle Farming
+              </h3>
+              <p className="text-[11px] text-ink-secondary leading-snug mt-0.5">
+                Deploy your party on continuous Idle clears for gear &amp; materials — even offline.
+              </p>
+            </div>
           </div>
         ) : (
-          <div className="p-3.5 space-y-3">
-            {/* Live 60 FPS Side-Scrolling Dark Torchlit Dungeon Diorama */}
+          <div className="p-2.5 space-y-2">
+            {/* Compact Live 60 FPS Side-Scrolling Dungeon Diorama */}
             <IdleDioramaCanvas
               activeHeroIds={save.party.activeHeroIds}
               heroSkins={heroSkins}
@@ -860,183 +965,90 @@ export function DungeonTab({
               floor={idleFloor}
               clearsCount={pending.clears}
               isBossFloor={idleFloorType === 'boss'}
+              height={84}
             />
 
-            {/* Idle Floor Stepper */}
-            <div className="flex items-center justify-between gap-2">
-              <button
-                type="button"
-                disabled={idleFloor <= 1}
-                onClick={() => handleSelectIdleFloor(idleFloor - 1)}
-                aria-label="Previous idle floor"
-                className="rpg-btn-stone min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center"
-              >
-                <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-              </button>
-
-              <div className="flex-1 text-center min-w-0">
-                <div className="flex items-center justify-center gap-1.5 flex-wrap">
-                  <span className="font-display text-sm font-extrabold text-ink-primary tabular-nums">
-                    Idle Floor {idleFloor}
-                    {evolution > 0 ? ` · +${evolution}` : ''}
-                  </span>
-                  {currentIdleMetrics.isSweetSpot && (
-                    <span className="cel-badge gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] text-[#78350F]">
-                      <Star className="h-2.5 w-2.5 text-[#D97706] fill-[#F59E0B]" aria-hidden="true" />
-                      Sweet Spot
-                    </span>
-                  )}
-                  {idleFloorType === 'boss' && (
-                    <span className="cel-badge gap-0.5 rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] text-rose-900">
-                      <Crown className="h-2.5 w-2.5 text-amber-600" aria-hidden="true" />
-                      Boss
-                    </span>
-                  )}
-                </div>
-                <div className="text-[11px] font-semibold text-ink-secondary truncate">
-                  {idleWingName} · Req {formatNumber(currentIdleMetrics.gearReq)} GS (
-                  {Math.round(currentIdleMetrics.powerRatio * 100)}%)
-                </div>
-              </div>
-
-              <button
-                type="button"
-                disabled={idleFloor >= highestCleared}
-                onClick={() => handleSelectIdleFloor(idleFloor + 1)}
-                aria-label="Next idle floor"
-                className="rpg-btn-stone min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center"
-              >
-                <ChevronRight className="h-5 w-5" aria-hidden="true" />
-              </button>
-            </div>
-
-            {/* Quick Idle Floor Chips */}
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {sweetSpotMetrics && (
-                <button
-                  type="button"
-                  onClick={() => handleSelectIdleFloor(sweetSpotMetrics.floor)}
-                  className={`min-h-[34px] px-2.5 rounded-lg text-[11px] font-extrabold border-2 inline-flex items-center gap-1 transition-all ${
-                    idleFloor === sweetSpotMetrics.floor
-                      ? 'bg-amber-100 border-[#1E2436] text-[#78350F] shadow-[0_2px_0_#D97706]'
-                      : 'bg-amber-50/80 border-amber-500/80 text-[#92400E] hover:bg-amber-100'
-                  }`}
-                >
-                  <Star className="h-3 w-3 text-[#D97706] fill-[#F59E0B]" aria-hidden="true" />
-                  Best Mats/h (F{sweetSpotMetrics.floor})
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => handleSelectIdleFloor(highestCleared)}
-                className={`min-h-[34px] px-2.5 rounded-lg text-[11px] font-extrabold border-2 transition-all ${
-                  idleFloor === highestCleared
-                    ? 'bg-sky-100 border-[#1E2436] text-sky-900 shadow-[0_2px_0_#0284C7]'
-                    : 'bg-[#F4ECDC] border-[#C5B597] text-ink-secondary hover:text-ink-primary'
-                }`}
-              >
-                Max (F{highestCleared})
-              </button>
-
-              {clearedBossFloors.map((bf) => (
-                <button
-                  key={bf}
-                  type="button"
-                  onClick={() => handleSelectIdleFloor(bf)}
-                  className={`min-h-[34px] px-2.5 rounded-lg text-[11px] font-extrabold border-2 inline-flex items-center gap-1 transition-all ${
-                    idleFloor === bf
-                      ? 'bg-rose-100 border-[#1E2436] text-rose-900 shadow-[0_2px_0_#DC2626]'
-                      : 'bg-[#F4ECDC] border-[#C5B597] text-ink-secondary hover:text-rose-800'
-                  }`}
-                >
-                  <Crown className="h-3 w-3 text-amber-600" aria-hidden="true" />
-                  F{bf}
-                </button>
-              ))}
-            </div>
-
-            {/* Live Clear Glossy Cel Progress Bar */}
-            <div className="rpg-panel p-2.5 space-y-1.5">
-              <div className="flex items-center justify-between text-xs tabular-nums">
-                <span className="text-ink-secondary font-extrabold">
-                  Clear #{pending.clears + 1}
-                </span>
-                <span className="text-ink-primary font-extrabold">
-                  {formatTime(save.progression.idleAccumulatorSec)}{' '}
+            {/* Slim Live Clear Progress Bar */}
+            <div className="space-y-1">
+              <div className="flex items-center justify-between gap-2 text-[10px] font-extrabold tabular-nums leading-none">
+                <span className="text-ink-primary whitespace-nowrap">
+                  Clear #{pending.clears + 1} ·{' '}
+                  <span className="text-emerald-700">
+                    {formatTime(save.progression.idleAccumulatorSec)}
+                  </span>{' '}
                   <span className="text-ink-muted">/</span>{' '}
                   {formatTime(currentIdleMetrics.clearTimeSec)}
                 </span>
+                <span className="text-ink-secondary truncate">
+                  Req {formatNumber(currentIdleMetrics.gearReq)} GS (
+                  {Math.round(currentIdleMetrics.powerRatio * 100)}%) ·{' '}
+                  {formatDurationShort(currentIdleMetrics.clearTimeSec)}
+                </span>
               </div>
-              <div className="cel-bar h-3 w-full rounded-full">
+              <div className="cel-bar h-2 w-full rounded-full">
                 <div
                   className="h-full rounded-full bg-emerald-500 transition-all duration-300"
                   style={{ width: `${Math.max(2, idleProgressPct)}%` }}
                 />
               </div>
-              <div className="flex items-center justify-between text-[10px] font-bold text-ink-secondary tabular-nums">
-                <span>
-                  Clear time: {formatDurationShort(currentIdleMetrics.clearTimeSec)}
-                </span>
-                <span>
-                  Vault Lv.{save.castle.vaultLevel} · Cap {offlineCapHours}h
-                </span>
-              </div>
             </div>
 
-            {/* Live Metrics Row */}
-            <div className="grid grid-cols-4 gap-1.5 tabular-nums">
-              <div className="rpg-panel px-2 py-2 text-center">
-                <div className="text-[10px] text-ink-secondary font-bold">
+            {/* Unified Single-Row 4-Column Metrics Strip */}
+            <div className="grid grid-cols-4 divide-x divide-[#D4C5AA] rounded-xl border-[1.5px] border-[#1E2436] bg-[#FAF5EA] py-1 text-center tabular-nums shadow-[0_2px_0_#D4C5AA]">
+              <div className="px-1">
+                <div className="text-[9px] text-ink-secondary font-bold leading-tight">
                   Clears/h
                 </div>
-                <div className="text-xs font-extrabold text-ink-primary mt-0.5">
+                <div className="text-[11px] font-extrabold text-ink-primary leading-tight mt-0.5">
                   {currentIdleMetrics.clearsPerHour.toFixed(1)}
                 </div>
               </div>
 
-              <div className="rpg-panel px-2 py-2 text-center">
-                <div className="text-[10px] text-ink-secondary font-bold">
+              <div className="px-1">
+                <div className="text-[9px] text-ink-secondary font-bold leading-tight">
                   Mats/h
                 </div>
-                <div className="text-xs font-extrabold text-[#B45309] mt-0.5">
+                <div className="text-[11px] font-extrabold text-[#B45309] leading-tight mt-0.5">
                   {formatNumber(currentIdleMetrics.matsPerHour)}
                 </div>
               </div>
 
-              <div className="rpg-panel px-2 py-2 text-center">
-                <div className="text-[10px] text-ink-secondary font-bold">
+              <div className="px-1">
+                <div className="text-[9px] text-ink-secondary font-bold leading-tight">
                   Items/h
                 </div>
-                <div className="text-xs font-extrabold text-[#1D4ED8] mt-0.5">
+                <div className="text-[11px] font-extrabold text-[#1D4ED8] leading-tight mt-0.5">
                   {currentIdleMetrics.itemsPerHour.toFixed(1)}
                 </div>
               </div>
 
               {idleBossSet ? (
-                <div className="rounded-xl bg-rose-50 border-[1.5px] border-[#1E2436] px-2 py-2 text-center shadow-[0_2px_0_#FDA4AF]">
-                  <div className="text-[10px] text-rose-900 font-extrabold">
+                <div className="px-1 bg-rose-50/70 rounded-r-[10px]">
+                  <div className="text-[9px] text-rose-900 font-extrabold leading-tight">
                     Pity
                   </div>
-                  <div className="text-xs font-extrabold text-[#B45309] mt-0.5">
+                  <div className="text-[11px] font-extrabold text-[#B45309] leading-tight mt-0.5">
                     {idleBossUnlocked ? 'Done ✓' : `${idleBossPity}%`}
                   </div>
                 </div>
               ) : (
-                <div className="rpg-panel px-2 py-2 text-center">
-                  <div className="text-[10px] text-ink-secondary font-bold flex items-center justify-center gap-0.5">
+                <div
+                  className="px-1"
+                  title={`Vault Lv.${save.castle.vaultLevel} Offline Cap`}
+                >
+                  <div className="text-[9px] text-ink-secondary font-bold leading-tight flex items-center justify-center gap-0.5">
                     <Clock className="h-2.5 w-2.5" aria-hidden="true" />
                     Cap
                   </div>
-                  <div className="text-xs font-extrabold text-ink-primary mt-0.5">
+                  <div className="text-[11px] font-extrabold text-ink-primary leading-tight mt-0.5">
                     {offlineCapHours}h
                   </div>
                 </div>
               )}
             </div>
 
-            {/* Pending Idle Loot Chest + Rising Floating Claim Toast */}
-            <div className="relative rounded-xl bg-[#FDF6E7] border-2 border-[#1E2436] p-3 space-y-2.5 shadow-[0_3px_0_#D4C5AA]">
+            {/* Compact Pending Idle Chest + Rising Floating Claim Toast */}
+            <div className="relative rounded-xl bg-[#FDF6E7] border-2 border-[#1E2436] p-2 shadow-[0_2px_0_#D4C5AA]">
               {/* Rising celebratory reward chips on Claim All */}
               {claimToast && (
                 <div
@@ -1055,113 +1067,109 @@ export function DungeonTab({
                 </div>
               )}
 
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Gift
-                    className={`h-4 w-4 shrink-0 ${
-                      hasPendingLoot
-                        ? 'text-[#D97706] anim-float-slow'
-                        : 'text-ink-muted'
-                    }`}
-                    aria-hidden="true"
-                  />
-                  <span className="text-xs font-extrabold text-ink-primary truncate">
-                    Pending Idle Chest
-                  </span>
-                </div>
-                <span className="cel-badge rounded-full bg-[#FFFDF8] px-2 py-0.5 text-[10px] text-ink-secondary tabular-nums shrink-0">
-                  {formatNumber(pending.clears)}{' '}
-                  {pending.clears === 1 ? 'clear' : 'clears'}
-                </span>
-              </div>
-
               {hasPendingLoot ? (
-                <>
-                  {/* Pending Materials Chips */}
-                  <div className="flex flex-wrap gap-1.5 text-[11px] tabular-nums">
-                    {totalPendingMats.ironShards > 0 && (
-                      <span className="cel-badge gap-1 rounded-lg bg-[#F1F5F9] px-2 py-0.5 text-[#1E2436]">
-                        <MaterialArtIcon materialKey="ironShards" size={16} />
-                        +{formatNumber(totalPendingMats.ironShards)}
-                      </span>
-                    )}
-                    {totalPendingMats.arcaneDust > 0 && (
-                      <span className="cel-badge gap-1 rounded-lg bg-[#FAF5FF] px-2 py-0.5 text-[#6B21A8]">
-                        <MaterialArtIcon materialKey="arcaneDust" size={16} />
-                        +{formatNumber(totalPendingMats.arcaneDust)}
-                      </span>
-                    )}
-                    {totalPendingMats.starCores > 0 && (
-                      <span className="cel-badge gap-1 rounded-lg bg-[#EFF6FF] px-2 py-0.5 text-[#1D4ED8]">
-                        <MaterialArtIcon materialKey="starCores" size={16} />
-                        +{formatNumber(totalPendingMats.starCores)}
-                      </span>
-                    )}
-                    {totalPendingMats.bossEssence > 0 && (
-                      <span className="cel-badge gap-1 rounded-lg bg-[#FFFBEB] px-2 py-0.5 text-[#92400E]">
-                        <MaterialArtIcon materialKey="bossEssence" size={16} />
-                        +{formatNumber(totalPendingMats.bossEssence)}
-                      </span>
-                    )}
-                  </div>
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-1.5 flex-wrap text-[10px] tabular-nums">
+                    <div className="flex items-center gap-1 flex-wrap min-w-0">
+                      <Gift
+                        className="h-3.5 w-3.5 shrink-0 text-[#D97706] anim-float-slow"
+                        aria-hidden="true"
+                      />
+                      {totalPendingMats.ironShards > 0 && (
+                        <span className="cel-badge gap-0.5 rounded-md bg-[#F1F5F9] px-1.5 py-0.5 text-[#1E2436]">
+                          <MaterialArtIcon materialKey="ironShards" size={13} />
+                          +{formatNumber(totalPendingMats.ironShards)}
+                        </span>
+                      )}
+                      {totalPendingMats.arcaneDust > 0 && (
+                        <span className="cel-badge gap-0.5 rounded-md bg-[#FAF5FF] px-1.5 py-0.5 text-[#6B21A8]">
+                          <MaterialArtIcon materialKey="arcaneDust" size={13} />
+                          +{formatNumber(totalPendingMats.arcaneDust)}
+                        </span>
+                      )}
+                      {totalPendingMats.starCores > 0 && (
+                        <span className="cel-badge gap-0.5 rounded-md bg-[#EFF6FF] px-1.5 py-0.5 text-[#1D4ED8]">
+                          <MaterialArtIcon materialKey="starCores" size={13} />
+                          +{formatNumber(totalPendingMats.starCores)}
+                        </span>
+                      )}
+                      {totalPendingMats.bossEssence > 0 && (
+                        <span className="cel-badge gap-0.5 rounded-md bg-[#FFFBEB] px-1.5 py-0.5 text-[#92400E]">
+                          <MaterialArtIcon materialKey="bossEssence" size={13} />
+                          +{formatNumber(totalPendingMats.bossEssence)}
+                        </span>
+                      )}
+                    </div>
 
-                  {/* Pending Gear & Auto-Salvage summary */}
-                  <div className="flex items-center justify-between gap-2 flex-wrap text-[11px] tabular-nums">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="inline-flex items-center gap-1 text-ink-primary font-extrabold">
-                        <Package className="h-3.5 w-3.5 text-[#1D4ED8]" aria-hidden="true" />
-                        {pending.items.length} Gear
-                      </span>
+                    <div className="flex items-center gap-1 flex-wrap">
+                      {pending.items.length > 0 && (
+                        <span className="inline-flex items-center gap-0.5 text-ink-primary font-extrabold">
+                          <Package className="h-3 w-3 text-[#1D4ED8]" aria-hidden="true" />
+                          {pending.items.length}
+                        </span>
+                      )}
                       {(['mystic', 'legendary', 'epic', 'blue'] as const).map(
                         (r) =>
                           pendingRarityCounts[r] > 0 ? (
                             <span
                               key={r}
-                              className={`px-1.5 py-0.5 rounded border-[1.5px] text-[10px] font-extrabold ${LIGHT_RARITY_PILLS[r].className}`}
+                              className={`px-1 py-0.2 rounded border text-[9px] font-extrabold ${LIGHT_RARITY_PILLS[r].className}`}
                             >
-                              {pendingRarityCounts[r]} {LIGHT_RARITY_PILLS[r].label}
+                              {pendingRarityCounts[r]} {LIGHT_RARITY_PILLS[r].label[0]}
                             </span>
                           ) : null,
                       )}
+                      {pending.autoSalvagedCount > 0 && (
+                        <span
+                          title={`${pending.autoSalvagedCount} auto-salvaged`}
+                          className="inline-flex items-center gap-0.5 text-[#B45309] font-extrabold"
+                        >
+                          <Recycle className="h-3 w-3" aria-hidden="true" />
+                          {pending.autoSalvagedCount}
+                        </span>
+                      )}
                     </div>
-
-                    {pending.autoSalvagedCount > 0 && (
-                      <span className="inline-flex items-center gap-1 text-[#B45309] font-extrabold">
-                        <Recycle className="h-3 w-3" aria-hidden="true" />
-                        {pending.autoSalvagedCount} auto-salvaged
-                      </span>
-                    )}
                   </div>
 
                   {pending.unlockedRecipes.length > 0 && (
-                    <div className="cel-badge w-full rounded-lg bg-amber-100 px-2.5 py-1.5 text-[11px] text-[#78350F] gap-1.5">
-                      <Crown className="h-3.5 w-3.5 text-[#D97706] shrink-0" aria-hidden="true" />
+                    <div className="cel-badge w-full rounded-lg bg-amber-100 px-2 py-1 text-[10px] text-[#78350F] gap-1">
+                      <Crown className="h-3 w-3 text-[#D97706] shrink-0" aria-hidden="true" />
                       Recipe Unlocked! Check the Forge tab.
                     </div>
                   )}
-                </>
-              ) : (
-                <p className="text-[11px] font-semibold text-ink-secondary">
-                  Your party is clearing Floor {idleFloor}. Loot accumulates here
-                  after each clear.
-                </p>
-              )}
 
-              <button
-                type="button"
-                disabled={!hasPendingLoot}
-                onClick={handleClaimAll}
-                className={`w-full min-h-[44px] rounded-xl text-xs inline-flex items-center justify-center gap-2 ${
-                  hasPendingLoot
-                    ? 'rpg-btn-emerald'
-                    : 'rpg-btn-stone opacity-60 cursor-not-allowed'
-                }`}
-              >
-                <Gift className="h-4 w-4" aria-hidden="true" />
-                {hasPendingLoot
-                  ? `Claim All (${pending.clears} ${pending.clears === 1 ? 'Clear' : 'Clears'})`
-                  : 'Waiting for Next Clear...'}
-              </button>
+                  <button
+                    type="button"
+                    onClick={handleClaimAll}
+                    className="rpg-btn-emerald w-full min-h-[36px] rounded-lg text-xs inline-flex items-center justify-center gap-1.5"
+                  >
+                    <Gift className="h-3.5 w-3.5" aria-hidden="true" />
+                    Claim All ({formatNumber(pending.clears)}{' '}
+                    {pending.clears === 1 ? 'Clear' : 'Clears'})
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <Gift className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-extrabold text-ink-primary leading-tight truncate">
+                        Idle Chest · 0 clears
+                      </div>
+                      <div className="text-[10px] font-semibold text-ink-secondary leading-tight truncate">
+                        Farming F{idleFloor} · Loot builds per clear
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled
+                    className="rpg-btn-stone h-8 px-2.5 rounded-lg text-[10px] font-extrabold opacity-60 cursor-not-allowed shrink-0"
+                  >
+                    Waiting...
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         )}

@@ -29,6 +29,7 @@ import {
   formatNumber,
   getBagCapacity,
   getEquippedItemIds,
+  getHeroIdForArchetype,
   getUnequippedItemCount,
   salvageItem,
 } from '../../engine';
@@ -38,6 +39,7 @@ import type {
   GearItem,
   GearSlot,
   HeroId,
+  ItemArchetype,
   MaterialsMap,
   Rarity,
   SaveDataV1,
@@ -53,6 +55,7 @@ import {
   SlotIcon,
   formatItemLevelBadge,
 } from '../shared';
+import { ARCHETYPE_STYLES } from '../shared/GearCard';
 import { GearCompareModal } from './GearCompareModal';
 
 export interface InventoryTabProps {
@@ -70,7 +73,19 @@ export interface InventoryTabProps {
 
 type SlotFilter = 'all' | GearSlot;
 type RarityFilter = 'all' | Rarity;
+type ArchetypeFilter = 'all' | ItemArchetype;
 type SortKey = 'gearScore' | 'iLvl' | 'rarity';
+
+const ARCHETYPE_FILTER_OPTIONS: ReadonlyArray<{
+  archetype: ItemArchetype;
+  label: string;
+}> = [
+  { archetype: 'tank', label: 'Tank' },
+  { archetype: 'healer', label: 'Healer' },
+  { archetype: 'melee', label: 'Melee' },
+  { archetype: 'ranged', label: 'Ranged' },
+  { archetype: 'caster', label: 'Mage' },
+];
 
 const RARITY_RANK: Record<Rarity, number> = {
   blue: 1,
@@ -108,6 +123,8 @@ export function InventoryTab({
 }: InventoryTabProps) {
   const [slotFilter, setSlotFilter] = useState<SlotFilter>('all');
   const [rarityFilter, setRarityFilter] = useState<RarityFilter>('all');
+  const [archetypeFilter, setArchetypeFilter] =
+    useState<ArchetypeFilter>('all');
   const [setsOnly, setSetsOnly] = useState(false);
   const [sortBy, setSortBy] = useState<SortKey>('gearScore');
 
@@ -312,6 +329,9 @@ export function InventoryTab({
     const filtered = unequippedItems.filter((item) => {
       if (slotFilter !== 'all' && item.slot !== slotFilter) return false;
       if (rarityFilter !== 'all' && item.rarity !== rarityFilter) return false;
+      if (archetypeFilter !== 'all' && item.archetype !== archetypeFilter) {
+        return false;
+      }
       if (setsOnly && !item.setId) return false;
       return true;
     });
@@ -332,7 +352,14 @@ export function InventoryTab({
       if (rDiff !== 0) return rDiff;
       return b.gearScore - a.gearScore;
     });
-  }, [unequippedItems, slotFilter, rarityFilter, setsOnly, sortBy]);
+  }, [
+    unequippedItems,
+    slotFilter,
+    rarityFilter,
+    archetypeFilter,
+    setsOnly,
+    sortBy,
+  ]);
 
   // Resolve inspected item (handles disappearing item after salvage/equip)
   const inspectedItem: GearItem | null = useMemo(() => {
@@ -668,7 +695,7 @@ export function InventoryTab({
       <div className="rpg-card p-3">
         <div className="mb-2 flex items-center justify-between gap-2">
           <span className="text-[11px] font-extrabold tracking-wide text-ink-secondary uppercase">
-            Comparing For Hero
+            Hero Equipment
           </span>
           <span className="text-xs font-extrabold text-[#1E2436] tabular-nums">
             {selectedHeroDef.name} ·{' '}
@@ -681,7 +708,7 @@ export function InventoryTab({
         <div
           className="grid grid-cols-5 gap-1.5"
           role="tablist"
-          aria-label="Select hero to inspect and compare gear"
+          aria-label="Select hero to inspect equipped gear"
         >
           {HERO_LIST.map((hero) => {
             const isSelected = hero.id === selectedHeroId;
@@ -805,6 +832,7 @@ export function InventoryTab({
                   <GearArtwork
                     slot={slot}
                     rarity={item.rarity}
+                    archetype={item.archetype}
                     setId={item.setId}
                     iLvl={item.iLvl}
                     evolution={item.evolution}
@@ -965,6 +993,39 @@ export function InventoryTab({
           </button>
         </div>
 
+        {/* Single-line 5-Class Filter Strip */}
+        <div
+          role="group"
+          aria-label="Filter gear by class"
+          className="flex flex-nowrap items-center gap-1 border-t-[1.5px] border-[#D4C5AA] pt-1.5"
+        >
+          {ARCHETYPE_FILTER_OPTIONS.map(({ archetype, label }) => {
+            const active = archetypeFilter === archetype;
+            const style = ARCHETYPE_STYLES[archetype];
+            return (
+              <button
+                key={archetype}
+                type="button"
+                aria-pressed={active}
+                title={style.title}
+                onClick={() => {
+                  SoundFX.playClick();
+                  setArchetypeFilter((prev) =>
+                    prev === archetype ? 'all' : archetype,
+                  );
+                }}
+                className={`inline-flex h-8 min-w-0 flex-1 items-center justify-center rounded-lg px-1 text-[10px] font-extrabold whitespace-nowrap transition-all focus-visible:outline-2 focus-visible:outline-accent-gold ${
+                  active
+                    ? `border-2 border-[#1E2436] ${style.badgeClass} shadow-[0_2px_0_#1E2436]`
+                    : 'border-[1.5px] border-[#C5B597] bg-[#F4ECDC] text-[#535C73] hover:border-[#262C40] hover:bg-castle-surface hover:text-[#1E2436]'
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+
         {/* Compact Result Count & Sort Row */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t-[1.5px] border-[#D4C5AA] pt-1.5">
           <span className="text-[11px] font-semibold text-ink-secondary tabular-nums">
@@ -1021,15 +1082,19 @@ export function InventoryTab({
           <p className="mt-1 text-xs font-semibold text-ink-secondary">
             {unequippedItems.length === 0
               ? 'Clear dungeon floors, collect Idle loot, or forge gear to fill your arsenal.'
-              : 'Try clearing a slot, rarity, or Sets Only filter.'}
+              : 'Try clearing a slot, rarity, class, or Sets Only filter.'}
           </p>
-          {(slotFilter !== 'all' || rarityFilter !== 'all' || setsOnly) && (
+          {(slotFilter !== 'all' ||
+            rarityFilter !== 'all' ||
+            archetypeFilter !== 'all' ||
+            setsOnly) && (
             <button
               type="button"
               onClick={() => {
                 SoundFX.playClick();
                 setSlotFilter('all');
                 setRarityFilter('all');
+                setArchetypeFilter('all');
                 setSetsOnly(false);
               }}
               className="rpg-btn-gold mt-3 inline-flex min-h-[44px] items-center justify-center rounded-xl px-4 text-xs"
@@ -1041,9 +1106,13 @@ export function InventoryTab({
       ) : (
         <div className="grid grid-cols-2 gap-2 items-stretch">
           {visibleItems.map((item) => {
+            const compareHeroId = item.archetype
+              ? getHeroIdForArchetype(item.archetype)
+              : selectedHeroId;
+            const compareHeroDef = HEROES_BY_ID[compareHeroId];
             const { gsDelta } = compareItemToHeroSlot(
               item,
-              selectedHeroId,
+              compareHeroId,
               save,
             );
             const isSelected =
@@ -1056,7 +1125,7 @@ export function InventoryTab({
                 compact
                 selected={isSelected}
                 gsDelta={gsDelta}
-                comparisonLabel={`vs ${selectedHeroDef.name}'s ${SLOT_LABELS[item.slot]}`}
+                comparisonLabel={`vs ${compareHeroDef.name}'s ${SLOT_LABELS[item.slot]}`}
                 onSelect={() => {
                   SoundFX.playClick();
                   setInspected({ kind: 'bag', itemId: item.id });
@@ -1254,6 +1323,7 @@ export function InventoryTab({
                           <GearArtwork
                             slot={item.slot}
                             rarity={item.rarity}
+                            archetype={item.archetype}
                             setId={item.setId}
                             iLvl={item.iLvl}
                             evolution={item.evolution}

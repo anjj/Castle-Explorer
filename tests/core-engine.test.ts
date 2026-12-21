@@ -372,12 +372,13 @@ describe('Item Generation, Rarity Rules, Salvage & Gear Score Calibration', () =
 
     const forbiddenByArchetype: Record<ItemArchetype, readonly string[]> = {
       tank: ['spellDamage', 'plusHealing', 'attackSpeed', 'castingSpeed'],
-      dps: ['spellDamage', 'plusHealing', 'armor', 'castingSpeed'],
+      melee: ['spellDamage', 'plusHealing', 'armor', 'castingSpeed'],
+      ranged: ['spellDamage', 'plusHealing', 'armor', 'castingSpeed'],
       caster: ['attackDamage', 'plusHealing', 'armor', 'attackSpeed'],
       healer: ['attackDamage', 'spellDamage', 'armor', 'attackSpeed'],
     };
 
-    // 4 archetypes x 3 slots x 4 rarities x 10 trials = 480 targeted archetype rolls
+    // 5 archetypes x 3 slots x 4 rarities x 10 trials = 600 targeted archetype rolls
     for (const archetype of ITEM_ARCHETYPES) {
       const pool = ARCHETYPE_STAT_POOLS[archetype];
       const forbidden = forbiddenByArchetype[archetype];
@@ -409,14 +410,15 @@ describe('Item Generation, Rarity Rules, Salvage & Gear Score Calibration', () =
       }
     }
 
-    // 200 random-archetype drops: must hit all 4 archetypes and stay 100% pure per item
+    // 250 random-archetype drops: must hit all 5 archetypes and stay 100% pure per item
     const rolledCounts: Record<ItemArchetype, number> = {
       tank: 0,
       healer: 0,
-      dps: 0,
+      melee: 0,
+      ranged: 0,
       caster: 0,
     };
-    for (let i = 0; i < 200; i += 1) {
+    for (let i = 0; i < 250; i += 1) {
       const item = generateGearItem({ iLvl: 30, rng });
       expect(item.archetype).toBeDefined();
       const arch = item.archetype!;
@@ -431,11 +433,10 @@ describe('Item Generation, Rarity Rules, Salvage & Gear Score Calibration', () =
       expect(rolledCounts[arch]).toBeGreaterThan(20);
     }
 
-    // All 4 role-bound Gear Sets strictly roll their matching archetype & stat pool
+    // Single-class bound Gear Sets strictly roll their matching archetype & stat pool
     const boundSets: Array<{ setId: SetId; expected: ItemArchetype }> = [
       { setId: 'bastions_aegis', expected: 'tank' },
       { setId: 'sacred_dawn', expected: 'healer' },
-      { setId: 'crimson_fang', expected: 'dps' },
       { setId: 'arcane_ash', expected: 'caster' },
     ];
     for (const { setId, expected } of boundSets) {
@@ -456,10 +457,33 @@ describe('Item Generation, Rarity Rules, Salvage & Gear Score Calibration', () =
       }
     }
 
-    // Flex set `sovereigns_banner` rolls any single archetype cleanly and stays 100% pure to it
+    // Dual-class DPS set `crimson_fang` rolls exclusively melee or ranged cleanly
+    expect(SET_ARCHETYPE_MAP.crimson_fang).toBeUndefined();
+    const crimsonSeen = new Set<ItemArchetype>();
+    for (let trial = 0; trial < 30; trial += 1) {
+      const slot = slots[trial % slots.length];
+      const rarity = (['epic', 'legendary', 'mystic'] as const)[trial % 3];
+      const cfItem = generateGearItem({
+        iLvl: 30,
+        slot,
+        rarity,
+        setId: 'crimson_fang',
+        rng,
+      });
+      expect(['melee', 'ranged']).toContain(cfItem.archetype);
+      crimsonSeen.add(cfItem.archetype!);
+      const pool = ARCHETYPE_STAT_POOLS[cfItem.archetype!];
+      for (const affix of cfItem.affixes) {
+        expect(pool.allowed).toContain(affix.stat);
+        expect(forbiddenByArchetype[cfItem.archetype!]).not.toContain(affix.stat);
+      }
+    }
+    expect(crimsonSeen.size).toBe(2);
+
+    // Flex set `sovereigns_banner` rolls any of the 5 archetypes cleanly and stays 100% pure to it
     expect(SET_ARCHETYPE_MAP.sovereigns_banner).toBeUndefined();
     const flexSeen = new Set<ItemArchetype>();
-    for (let trial = 0; trial < 48; trial += 1) {
+    for (let trial = 0; trial < 60; trial += 1) {
       const slot = slots[trial % slots.length];
       const rarity = (['epic', 'legendary', 'mystic'] as const)[trial % 3];
       const flexItem = generateGearItem({
@@ -478,7 +502,7 @@ describe('Item Generation, Rarity Rules, Salvage & Gear Score Calibration', () =
         expect(forbiddenByArchetype[arch]).not.toContain(affix.stat);
       }
     }
-    expect(flexSeen.size).toBe(4);
+    expect(flexSeen.size).toBe(5);
   });
 
   it('tags starter gear with each hero matching archetype and pure archetype affixes', () => {
@@ -486,8 +510,8 @@ describe('Item Generation, Rarity Rules, Salvage & Gear Score Calibration', () =
     const expectedArchetypeByHero: Record<(typeof HERO_IDS)[number], ItemArchetype> = {
       valeria: 'tank',
       lyra: 'healer',
-      kael: 'dps',
-      sylva: 'dps',
+      kael: 'melee',
+      sylva: 'ranged',
       morgana: 'caster',
     };
 
@@ -1776,7 +1800,7 @@ describe('Infinite Dungeon Evolution System (+1, +2, +8...)', () => {
         evolution,
         slot: 'weapon',
         rarity: 'mystic',
-        archetype: 'dps',
+        archetype: 'melee',
         rollQualityOverride: 1.0,
         rng: createSeededRng(777),
       }),
@@ -1873,7 +1897,7 @@ describe('Infinite Dungeon Evolution System (+1, +2, +8...)', () => {
       evolution: 0,
       slot: 'weapon',
       rarity: 'legendary',
-      archetype: 'dps',
+      archetype: 'melee',
       rollQualityOverride: 1.0,
       rng: createSeededRng(5050),
     });
@@ -1882,7 +1906,7 @@ describe('Infinite Dungeon Evolution System (+1, +2, +8...)', () => {
       evolution: 1,
       slot: 'weapon',
       rarity: 'legendary',
-      archetype: 'dps',
+      archetype: 'melee',
       rollQualityOverride: 1.0,
       rng: createSeededRng(5050),
     });
@@ -2090,7 +2114,7 @@ describe('Infinite Dungeon Evolution System (+1, +2, +8...)', () => {
       rarity: 'mystic' as const,
       iLvl: 15,
       evolution: 1,
-      archetype: 'dps' as const,
+      archetype: 'melee' as const,
       implicit: { stat: 'weaponDamage' as const, value: 120_000 },
       affixes: [
         { stat: 'attackDamage' as const, mode: 'flat' as const, value: 90_000 },
@@ -2309,8 +2333,14 @@ describe('Caster (Spell Damage) & Healer (Plus Healing) Rolls, Stats & Save Migr
         expect(a.stat).not.toBe('plusHealing');
       }
 
-      const dpsItem = generateGearItem({ iLvl: 18, slot, rarity, archetype: 'dps', rng });
-      for (const a of dpsItem.affixes) {
+      const meleeItem = generateGearItem({ iLvl: 18, slot, rarity, archetype: 'melee', rng });
+      for (const a of meleeItem.affixes) {
+        expect(a.stat).not.toBe('spellDamage');
+        expect(a.stat).not.toBe('plusHealing');
+      }
+
+      const rangedItem = generateGearItem({ iLvl: 18, slot, rarity, archetype: 'ranged', rng });
+      for (const a of rangedItem.affixes) {
         expect(a.stat).not.toBe('spellDamage');
         expect(a.stat).not.toBe('plusHealing');
       }

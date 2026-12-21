@@ -15,6 +15,7 @@ export interface IdleDioramaCanvasProps {
   floor?: number;
   clearsCount: number;
   isBossFloor: boolean;
+  height?: number;
 }
 
 const INK = '#1E2436';
@@ -2272,7 +2273,11 @@ export function IdleDioramaCanvas({
   floor,
   clearsCount,
   isBossFloor,
+  height = DIORAMA_HEIGHT,
 }: IdleDioramaCanvasProps) {
+  const displayHeight = Math.max(64, Math.round(height));
+  const displayHeightRef = useRef<number>(displayHeight);
+  displayHeightRef.current = displayHeight;
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const simRef = useRef<DioramaState>(createInitialDioramaState(isBossFloor));
@@ -2309,7 +2314,8 @@ export function IdleDioramaCanvas({
   useEffect(() => {
     if (clearsCount > prevClearsRef.current) {
       const sim = simRef.current;
-      const width = containerRef.current?.clientWidth ?? 360;
+      const scale = displayHeightRef.current / DIORAMA_HEIGHT;
+      const width = (containerRef.current?.clientWidth ?? 360) / scale;
       const chestX = Math.max(190, Math.min(width - 62, width * 0.68));
       sim.chestTimer = 1.4;
       sim.chestX = chestX;
@@ -3997,13 +4003,16 @@ export function IdleDioramaCanvas({
     };
 
     const resize = () => {
-      cssWidth = Math.max(280, container.clientWidth || 360);
+      const targetHeight = displayHeightRef.current;
+      const scale = targetHeight / DIORAMA_HEIGHT;
+      const containerCssWidth = Math.max(260, container.clientWidth || 360);
+      cssWidth = containerCssWidth / scale;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(cssWidth * dpr);
-      canvas.height = Math.round(DIORAMA_HEIGHT * dpr);
-      canvas.style.width = `${cssWidth}px`;
-      canvas.style.height = `${DIORAMA_HEIGHT}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      canvas.width = Math.round(containerCssWidth * dpr);
+      canvas.height = Math.round(targetHeight * dpr);
+      canvas.style.width = `${containerCssWidth}px`;
+      canvas.style.height = `${targetHeight}px`;
+      ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
       if (reducedMotion) {
         renderFrame(performance.now(), true);
       }
@@ -4035,8 +4044,11 @@ export function IdleDioramaCanvas({
   return (
     <div
       ref={containerRef}
-      className="relative w-full h-[128px] rounded-xl border-2 border-[#1E2436] shadow-[0_3px_0_#CBBDA4] overflow-hidden"
-      style={{ backgroundColor: activeZone.ui.backdropBg }}
+      className="relative w-full rounded-xl border-2 border-[#1E2436] shadow-[0_2px_0_#CBBDA4] overflow-hidden"
+      style={{
+        height: `${displayHeight}px`,
+        backgroundColor: activeZone.ui.backdropBg,
+      }}
       aria-label={`Live Idle expedition animation in ${wingName} at ${speedFactor.toFixed(2)}x speed`}
     >
       <canvas ref={canvasRef} className="block w-full h-full" />

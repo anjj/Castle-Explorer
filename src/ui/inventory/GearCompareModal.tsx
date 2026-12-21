@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -14,10 +14,13 @@ import {
 } from 'lucide-react';
 import { GEAR_SETS_BY_ID, HEROES_BY_ID, HERO_LIST } from '../../data';
 import {
+  canHeroEquipItem,
   compareItemToHeroSlot,
   computeHeroStats,
   formatNumber,
   formatPercent,
+  getHeroArchetype,
+  getHeroIdForArchetype,
   salvageItem,
 } from '../../engine';
 import { SoundFX } from '../../engine/audio';
@@ -25,11 +28,9 @@ import type {
   ComputedHeroStats,
   GearItem,
   GearSlot,
-  HeroDef,
   HeroEquipmentSlots,
   HeroId,
   HeroRole,
-  ItemArchetype,
   SaveDataV1,
   SetDef,
   SetId,
@@ -86,24 +87,6 @@ function getItemStatRowKeys(gear: GearItem | null): Set<string> {
     keys.add(STAT_KEY_TO_ROW_KEY[affix.stat]);
   }
   return keys;
-}
-
-function getHeroArchetype(role: HeroRole): ItemArchetype {
-  switch (role) {
-    case 'tank':
-      return 'tank';
-    case 'healer':
-      return 'healer';
-    case 'dps_melee':
-    case 'dps_ranged':
-      return 'dps';
-    case 'dps_mage':
-      return 'caster';
-  }
-}
-
-function getMatchingHeroesForArchetype(archetype: ItemArchetype): HeroDef[] {
-  return HERO_LIST.filter((hero) => getHeroArchetype(hero.role) === archetype);
 }
 
 type StatTrend = 'gain' | 'loss' | 'neutral';
@@ -471,7 +454,7 @@ export function GearCompareModal({
   mode,
   item,
   save,
-  selectedHeroId,
+  selectedHeroId: initialHeroId,
   onSelectHero,
   onEquipItem,
   onUnequipSlot,
@@ -482,6 +465,22 @@ export function GearCompareModal({
   unequippedCount,
   bagCapacity,
 }: GearCompareModalProps) {
+  const [selectedHeroId, setSelectedHeroId] = useState<HeroId>(() =>
+    mode === 'bag' && item.archetype
+      ? getHeroIdForArchetype(item.archetype)
+      : initialHeroId,
+  );
+
+  useEffect(() => {
+    if (mode === 'bag') {
+      setSelectedHeroId(
+        item.archetype ? getHeroIdForArchetype(item.archetype) : initialHeroId,
+      );
+    } else {
+      setSelectedHeroId(initialHeroId);
+    }
+  }, [item?.id, item?.archetype, mode, initialHeroId]);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -493,7 +492,6 @@ export function GearCompareModal({
   }, [onClose]);
 
   const selectedHeroDef = HEROES_BY_ID[selectedHeroId];
-  const selectedHeroArchetype = getHeroArchetype(selectedHeroDef.role);
   const referenceFloor = Math.max(1, save.progression.highestClearedFloor || 1);
 
   const rarity = RARITY_STYLES[item.rarity];
@@ -503,29 +501,28 @@ export function GearCompareModal({
   const setDef = item.setId ? GEAR_SETS_BY_ID[item.setId] : null;
   const isWeaponImplicit = item.implicit?.stat === 'weaponDamage';
 
-  const isArchetypeMismatch = Boolean(
-    item.archetype && item.archetype !== selectedHeroArchetype,
-  );
-  const matchingHeroes = useMemo(
-    () =>
-      item.archetype ? getMatchingHeroesForArchetype(item.archetype) : [],
-    [item.archetype],
-  );
+  const canSelectedHeroEquip = item
+    ? canHeroEquipItem(selectedHeroId, item)
+    : false;
+  const ownerHero = item?.archetype
+    ? HEROES_BY_ID[getHeroIdForArchetype(item.archetype)]
+    : null;
 
   const activeHeroSet = useMemo(
     () => new Set(save.party.activeHeroIds),
     [save.party.activeHeroIds],
   );
 
-  // Per-hero GS delta & role fit for the 5-hero quick-switcher strip
+  // Per-hero GS delta & class eligibility for the 5-hero quick-switcher strip
   const heroQuickOptions = useMemo(() => {
     if (mode !== 'bag') return [];
     return HERO_LIST.map((hero) => {
       const { gsDelta } = compareItemToHeroSlot(item, hero.id, save);
-      const isRoleFit = Boolean(
+      const isEligible = canHeroEquipItem(hero.id, item);
+      const isClassMatch = Boolean(
         item.archetype && getHeroArchetype(hero.role) === item.archetype,
       );
-      return { hero, gsDelta, isRoleFit };
+      return { hero, gsDelta, isEligible, isClassMatch };
     });
   }, [mode, item, save]);
 
@@ -689,80 +686,122 @@ export function GearCompareModal({
           </button>
         </div>
 
-        {/* 2. In-Modal 5-Hero Quick-Switcher Strip (bag mode only) */}
+        {/* 2. Class-Bound Owner Strip (or 5-Hero Quick-Switcher for legacy untagged items) */}
         {mode === 'bag' && (
-          <div className="border-b-[1.5px] border-[#D4C5AA] bg-[#FAF4E8] px-2.5 pt-2.5 pb-2">
-            <div
-              className="grid grid-cols-5 gap-1"
-              role="tablist"
-              aria-label="Switch hero for item comparison"
-            >
-              {heroQuickOptions.map(({ hero, gsDelta, isRoleFit }) => {
-                const isSelected = hero.id === selectedHeroId;
-                const inParty = activeHeroSet.has(hero.id);
-                const deltaStr =
-                  gsDelta > 0
-                    ? `+${formatNumber(gsDelta)}`
-                    : gsDelta < 0
-                      ? `-${formatNumber(Math.abs(gsDelta))}`
-                      : '=0';
-
-                return (
-                  <button
-                    key={hero.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isSelected}
-                    aria-label={`Compare for ${hero.name} (${hero.roleLabel}), ${deltaStr} GS${isRoleFit ? ', Role Fit' : ''}`}
-                    onClick={() => {
-                      SoundFX.playClick();
-                      onSelectHero(hero.id);
-                    }}
-                    className={`relative flex min-w-0 flex-col items-center rounded-xl border-2 px-1 py-1.5 transition-all focus-visible:outline-2 focus-visible:outline-accent-gold ${
-                      isSelected
-                        ? 'border-[#1E2436] bg-[#FEF3C7] shadow-[0_2.5px_0_#92400E]'
-                        : isRoleFit
-                          ? 'border-emerald-700/80 bg-[#ECFDF5] shadow-[0_2px_0_#6EE7B7] hover:border-[#1E2436]'
-                          : 'border-[#D4C5AA] bg-[#F4ECDC] shadow-[0_2px_0_#CBBDA4] hover:border-[#262C40] hover:bg-castle-surface'
+          <div className="border-b-[1.5px] border-[#D4C5AA] bg-[#FAF4E8] px-3 py-2">
+            {ownerHero && item.archetype ? (
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  <HeroPortrait
+                    heroId={ownerHero.id}
+                    skinId={save.heroes[ownerHero.id]?.activeSkin ?? 'classic'}
+                    size="xs"
+                    shape="circle"
+                    active
+                  />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="truncate text-xs font-extrabold text-[#1E2436]">
+                        {ownerHero.name}
+                      </span>
+                      {archetypeStyle && (
+                        <span
+                          className={`cel-badge rounded px-1.5 py-0.5 text-[9px] tracking-wide uppercase ${archetypeStyle.badgeClass}`}
+                        >
+                          {archetypeStyle.label} ONLY
+                        </span>
+                      )}
+                    </div>
+                    <span className="block truncate text-[10px] font-semibold text-ink-secondary">
+                      Comparing vs {ownerHero.name}&apos;s equipped{' '}
+                      {SLOT_LABELS[item.slot].toLowerCase()}
+                    </span>
+                  </div>
+                </div>
+                {bagComparison && (
+                  <span
+                    className={`cel-badge shrink-0 rounded-md px-2 py-0.5 text-[11px] tabular-nums ${
+                      bagComparison.gsDelta > 0
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : bagComparison.gsDelta < 0
+                          ? 'bg-red-100 text-red-700'
+                          : 'bg-[#E6DAC4] text-ink-muted'
                     }`}
                   >
-                    {isRoleFit && (
-                      <span
-                        className="absolute -top-1.5 right-0.5 z-10 rounded border border-[#1E2436] bg-emerald-600 px-1 py-[1px] text-[8px] font-extrabold tracking-wider text-[#FFFDF8] uppercase leading-none shadow-[0_1px_0_#1E2436]"
-                        title={`Role match for ${hero.name}`}
-                      >
-                        FIT
-                      </span>
-                    )}
+                    {bagComparison.gsDelta > 0
+                      ? `▲ +${formatNumber(bagComparison.gsDelta)} GS`
+                      : bagComparison.gsDelta < 0
+                        ? `▼ -${formatNumber(Math.abs(bagComparison.gsDelta))} GS`
+                        : '= 0 GS'}
+                  </span>
+                )}
+              </div>
+            ) : (
+              <div
+                className="grid grid-cols-5 gap-1"
+                role="tablist"
+                aria-label="Switch hero for item comparison"
+              >
+                {heroQuickOptions.map(({ hero, gsDelta, isEligible, isClassMatch }) => {
+                  const isSelected = hero.id === selectedHeroId;
+                  const inParty = activeHeroSet.has(hero.id);
+                  const deltaStr =
+                    gsDelta > 0
+                      ? `+${formatNumber(gsDelta)}`
+                      : gsDelta < 0
+                        ? `-${formatNumber(Math.abs(gsDelta))}`
+                        : '=0';
 
-                    <HeroPortrait
-                      heroId={hero.id}
-                      skinId={save.heroes[hero.id]?.activeSkin ?? 'classic'}
-                      size="xs"
-                      shape="circle"
-                      active={isSelected}
-                      dimmed={!inParty && !isSelected}
-                    />
-
-                    <span className="mt-1 w-full truncate text-center text-[10px] font-extrabold text-[#1E2436] leading-tight">
-                      {hero.name}
-                    </span>
-
-                    <span
-                      className={`mt-0.5 rounded px-1 py-[1px] text-[10px] font-extrabold tabular-nums leading-none ${
-                        gsDelta > 0
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : gsDelta < 0
-                            ? 'bg-red-100 text-red-700'
-                            : 'bg-[#E6DAC4] text-ink-muted'
+                  return (
+                    <button
+                      key={hero.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isSelected}
+                      aria-label={`Compare for ${hero.name} (${hero.roleLabel}), ${deltaStr} GS${isClassMatch ? ', Class Match' : !isEligible ? ', Class Locked' : ''}`}
+                      onClick={() => {
+                        SoundFX.playClick();
+                        setSelectedHeroId(hero.id);
+                      }}
+                      className={`relative flex min-w-0 flex-col items-center rounded-xl border-2 px-1 py-1.5 transition-all focus-visible:outline-2 focus-visible:outline-accent-gold ${
+                        !isEligible ? 'opacity-45' : ''
+                      } ${
+                        isSelected
+                          ? 'border-[#1E2436] bg-[#FEF3C7] shadow-[0_2.5px_0_#92400E]'
+                          : isClassMatch
+                            ? 'border-emerald-700/80 bg-[#ECFDF5] shadow-[0_2px_0_#6EE7B7] hover:border-[#1E2436]'
+                            : 'border-[#D4C5AA] bg-[#F4ECDC] shadow-[0_2px_0_#CBBDA4] hover:border-[#262C40] hover:bg-castle-surface'
                       }`}
                     >
-                      {deltaStr}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+                      <HeroPortrait
+                        heroId={hero.id}
+                        skinId={save.heroes[hero.id]?.activeSkin ?? 'classic'}
+                        size="xs"
+                        shape="circle"
+                        active={isSelected}
+                        dimmed={!inParty && !isSelected}
+                      />
+
+                      <span className="mt-1 w-full truncate text-center text-[10px] font-extrabold text-[#1E2436] leading-tight">
+                        {hero.name}
+                      </span>
+
+                      <span
+                        className={`mt-0.5 rounded px-1 py-[1px] text-[10px] font-extrabold tabular-nums leading-none ${
+                          gsDelta > 0
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : gsDelta < 0
+                              ? 'bg-red-100 text-red-700'
+                              : 'bg-[#E6DAC4] text-ink-muted'
+                        }`}
+                      >
+                        {deltaStr}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 
@@ -790,6 +829,7 @@ export function GearCompareModal({
                       <GearArtwork
                         slot={equippedPiece.slot}
                         rarity={equippedPiece.rarity}
+                        archetype={equippedPiece.archetype}
                         setId={equippedPiece.setId}
                         iLvl={equippedPiece.iLvl}
                         evolution={equippedPiece.evolution}
@@ -906,6 +946,7 @@ export function GearCompareModal({
                     <GearArtwork
                       slot={item.slot}
                       rarity={item.rarity}
+                      archetype={item.archetype}
                       setId={item.setId}
                       iLvl={item.iLvl}
                       evolution={item.evolution}
@@ -1041,38 +1082,33 @@ export function GearCompareModal({
                 </article>
               </div>
 
-              {/* Role Compatibility Hint (non-blocking, when item archetype mismatches selected hero) */}
-              {isArchetypeMismatch &&
-                archetypeStyle &&
-                matchingHeroes.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-xl border-[1.5px] border-amber-800/80 bg-amber-100/90 px-2.5 py-1.5 text-[11px] font-bold text-amber-950">
-                    <AlertTriangle
-                      className="h-3.5 w-3.5 shrink-0 text-amber-700"
+              {/* Class Restriction Banner (when selected hero cannot equip this class's gear) */}
+              {!canSelectedHeroEquip && ownerHero && item.archetype && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-[1.5px] border-red-800/80 bg-red-50 px-2.5 py-2 text-[11px] font-bold text-red-950">
+                  <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                    <Lock
+                      className="h-3.5 w-3.5 shrink-0 text-red-700"
                       aria-hidden="true"
                     />
                     <span>
-                      <strong className="font-extrabold">
-                        {archetypeStyle.label}
-                      </strong>{' '}
-                      gear on {selectedHeroDef.roleLabel} — Best fit:
-                    </span>
-                    <span className="inline-flex flex-wrap items-center gap-1">
-                      {matchingHeroes.map((hero) => (
-                        <button
-                          key={hero.id}
-                          type="button"
-                          onClick={() => {
-                            SoundFX.playClick();
-                            onSelectHero(hero.id);
-                          }}
-                          className="inline-flex items-center rounded-md border-[1.5px] border-[#1E2436] bg-[#FFFDF8] px-1.5 py-0.5 text-[10px] font-extrabold text-[#1E2436] shadow-[0_1.5px_0_#92400E] transition-colors hover:bg-amber-50 active:translate-y-[1px] focus-visible:outline-2 focus-visible:outline-accent-gold"
-                        >
-                          {hero.name}
-                        </button>
-                      ))}
+                      Class-Restricted: Only{' '}
+                      <strong className="font-extrabold">{ownerHero.name}</strong>{' '}
+                      ({ARCHETYPE_STYLES[item.archetype].label}) can equip this
+                      item.
                     </span>
                   </div>
-                )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      SoundFX.playClick();
+                      setSelectedHeroId(ownerHero.id);
+                    }}
+                    className="inline-flex shrink-0 items-center rounded-lg border-[1.5px] border-[#1E2436] bg-[#FFFDF8] px-2 py-1 text-[10px] font-extrabold text-[#1E2436] shadow-[0_1.5px_0_#92400E] transition-colors hover:bg-amber-50 active:translate-y-[1px] focus-visible:outline-2 focus-visible:outline-accent-gold"
+                  >
+                    Switch to {ownerHero.name}
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             <article
@@ -1082,6 +1118,7 @@ export function GearCompareModal({
                 <GearArtwork
                   slot={item.slot}
                   rarity={item.rarity}
+                  archetype={item.archetype}
                   setId={item.setId}
                   iLvl={item.iLvl}
                   evolution={item.evolution}
@@ -1184,25 +1221,20 @@ export function GearCompareModal({
                 </div>
               </div>
 
-              {isArchetypeMismatch &&
-                archetypeStyle &&
-                matchingHeroes.length > 0 && (
-                  <div className="mt-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-xl border-[1.5px] border-amber-800/80 bg-amber-100/90 px-2.5 py-1.5 text-[11px] font-bold text-amber-950">
-                    <AlertTriangle
-                      className="h-3.5 w-3.5 shrink-0 text-amber-700"
-                      aria-hidden="true"
-                    />
-                    <span>
-                      <strong className="font-extrabold">
-                        {archetypeStyle.label}
-                      </strong>{' '}
-                      gear on {selectedHeroDef.roleLabel} — Best fit:{' '}
-                      <strong className="font-extrabold">
-                        {matchingHeroes.map((h) => h.name).join(', ')}
-                      </strong>
-                    </span>
-                  </div>
-                )}
+              {!canSelectedHeroEquip && ownerHero && item.archetype && (
+                <div className="mt-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-xl border-[1.5px] border-red-800/80 bg-red-50 px-2.5 py-1.5 text-[11px] font-bold text-red-950">
+                  <Lock
+                    className="h-3.5 w-3.5 shrink-0 text-red-700"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    Class-Restricted: Only{' '}
+                    <strong className="font-extrabold">{ownerHero.name}</strong>{' '}
+                    ({ARCHETYPE_STYLES[item.archetype].label}) can equip this
+                    item.
+                  </span>
+                </div>
+              )}
 
               <div className="mt-2.5 border-t-[1.5px] border-[#D4C5AA] pt-2">
                 <ul className="grid grid-cols-1 gap-x-3 gap-y-1 min-[360px]:grid-cols-2">
@@ -1536,35 +1568,49 @@ export function GearCompareModal({
             <div className="flex flex-col gap-2">
               <button
                 type="button"
+                disabled={!canSelectedHeroEquip}
                 onClick={() => {
+                  if (!canSelectedHeroEquip) return;
                   SoundFX.playClick();
+                  onSelectHero(selectedHeroId);
                   onEquipItem(selectedHeroId, item.id);
                   onClose();
                 }}
                 className={`inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-extrabold focus-visible:outline-2 focus-visible:outline-[#1E2436] ${
-                  isDowngrade
-                    ? 'rpg-btn-stone !border-amber-600 shadow-[0_4px_0_#D97706]'
-                    : 'rpg-btn-gold'
+                  !canSelectedHeroEquip
+                    ? 'rpg-btn-stone cursor-not-allowed text-ink-muted opacity-75'
+                    : isDowngrade
+                      ? 'rpg-btn-stone !border-amber-600 shadow-[0_4px_0_#D97706]'
+                      : 'rpg-btn-gold'
                 }`}
               >
-                <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Equip on {selectedHeroDef.name}</span>
-                <span
-                  style={{ textShadow: 'none' }}
-                  className={`rounded-md border px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums leading-none ${
-                    bagComparison.gsDelta > 0
-                      ? 'border-[#1E2436]/60 bg-[#065F46] text-[#ECFDF5]'
-                      : bagComparison.gsDelta < 0
-                        ? 'border-red-800/60 bg-red-100 text-red-800'
-                        : 'border-[#1E2436]/40 bg-[#FFFDF8]/30 text-[#1E2436]'
-                  }`}
-                >
-                  {bagComparison.gsDelta > 0
-                    ? `▲ +${formatNumber(bagComparison.gsDelta)} GS`
-                    : bagComparison.gsDelta < 0
-                      ? `▼ -${formatNumber(Math.abs(bagComparison.gsDelta))} GS`
-                      : '= 0 GS'}
-                </span>
+                {!canSelectedHeroEquip && ownerHero ? (
+                  <>
+                    <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{ownerHero.name} Only</span>
+                  </>
+                ) : (
+                  <>
+                    <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>Equip on {selectedHeroDef.name}</span>
+                    <span
+                      style={{ textShadow: 'none' }}
+                      className={`rounded-md border px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums leading-none ${
+                        bagComparison.gsDelta > 0
+                          ? 'border-[#1E2436]/60 bg-[#065F46] text-[#ECFDF5]'
+                          : bagComparison.gsDelta < 0
+                            ? 'border-red-800/60 bg-red-100 text-red-800'
+                            : 'border-[#1E2436]/40 bg-[#FFFDF8]/30 text-[#1E2436]'
+                      }`}
+                    >
+                      {bagComparison.gsDelta > 0
+                        ? `▲ +${formatNumber(bagComparison.gsDelta)} GS`
+                        : bagComparison.gsDelta < 0
+                          ? `▼ -${formatNumber(Math.abs(bagComparison.gsDelta))} GS`
+                          : '= 0 GS'}
+                    </span>
+                  </>
+                )}
               </button>
 
               <div className="grid grid-cols-[minmax(96px,auto)_1fr] gap-2">

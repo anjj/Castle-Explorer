@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
-import { EVOLUTION_MAX_FLOOR, HEROES_BY_ID } from './data';
-import { getOfflineCapHours } from './engine';
+import { EVOLUTION_MAX_FLOOR, HEROES_BY_ID, HERO_IDS } from './data';
+import { getHeroIdForArchetype, getOfflineCapHours } from './engine';
 import {
   createCombatState,
   dispatchCombatCommand,
@@ -25,8 +25,27 @@ import { ForgeTab } from './ui/forge';
 import { InventoryTab } from './ui/inventory';
 import { AppShell, CastleIntroOverlay } from './ui/layout';
 import { PartyTab } from './ui/party';
+import { useWakeLock } from './ui/shared';
 
 const GEAR_SLOTS: readonly GearSlot[] = ['weapon', 'armor', 'trinket'];
+
+function computeEquippedGsByHero(
+  save: SaveDataV1,
+): Record<HeroId, Record<GearSlot, number>> {
+  const byId = new Map(save.inventory.map((item) => [item.id, item]));
+  const result = {} as Record<HeroId, Record<GearSlot, number>>;
+
+  for (const heroId of HERO_IDS) {
+    const eq = save.heroes[heroId].equipment;
+    result[heroId] = {
+      weapon: eq.weaponId ? (byId.get(eq.weaponId)?.gearScore ?? 0) : 0,
+      armor: eq.armorId ? (byId.get(eq.armorId)?.gearScore ?? 0) : 0,
+      trinket: eq.trinketId ? (byId.get(eq.trinketId)?.gearScore ?? 0) : 0,
+    };
+  }
+
+  return result;
+}
 
 function computeEquippedSlotsSummary(
   save: SaveDataV1,
@@ -105,6 +124,10 @@ function ActiveCombatSession({
     () => computeEquippedSlotsSummary(save),
     [save],
   );
+  const equippedGsByHero = useMemo(
+    () => computeEquippedGsByHero(save),
+    [save],
+  );
 
   const handleStepFrame = useCallback(
     (dtSec: number) => {
@@ -158,8 +181,9 @@ function ActiveCombatSession({
     (itemId: string) => {
       const item = save.inventory.find((i) => i.id === itemId);
       if (!item) return;
-      const targetHeroId =
-        equippedSlotsSummary[item.slot]?.heroId ?? save.party.activeHeroIds[0];
+      const targetHeroId = item.archetype
+        ? getHeroIdForArchetype(item.archetype)
+        : (equippedSlotsSummary[item.slot]?.heroId ?? save.party.activeHeroIds[0]);
       if (targetHeroId) {
         onEquipItem(targetHeroId, itemId);
       }
@@ -178,6 +202,7 @@ function ActiveCombatSession({
       onEquipLoot={handleEquipLoot}
       onSalvageLoot={onSalvageItem}
       equippedSlotsSummary={equippedSlotsSummary}
+      equippedGsByHero={equippedGsByHero}
       showFloatingText={showFloatingText}
       autoPotionUnlocked={save.castle.alchemyLevel >= 2}
       autoPlay={save.party.autoPlay}
@@ -244,6 +269,14 @@ export function App() {
   const switchSaveSlot = useGameStore((s) => s.switchSaveSlot);
   const copyActiveSaveToSlot = useGameStore((s) => s.copyActiveSaveToSlot);
   const deleteSaveSlot = useGameStore((s) => s.deleteSaveSlot);
+
+  // Keep mobile screens awake during active combat and Auto-Play victory chaining
+  // (held above ActiveCombatSession so floor-to-floor Auto-Play transitions never drop the lock).
+  const keepScreenAwake =
+    inCombat &&
+    (lastCombatResult === null ||
+      (lastCombatResult.outcome === 'victory' && save.party.autoPlay));
+  useWakeLock(keepScreenAwake);
 
   // Live 1-second Idle ticker (pauses automatically during Active Combat)
   const activeIdleFloor = save.progression.activeIdleFloor;

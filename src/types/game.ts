@@ -175,7 +175,7 @@ export interface SetDef {
 
 export type SetMaterialsMap = Record<SetId, number>;
 
-export type ItemArchetype = 'tank' | 'healer' | 'dps' | 'caster';
+export type ItemArchetype = 'tank' | 'healer' | 'melee' | 'ranged' | 'caster';
 
 export interface GearItem {
   id: string;

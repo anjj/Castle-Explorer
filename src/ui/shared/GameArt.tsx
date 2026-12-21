@@ -15,6 +15,7 @@ import type {
   HeroId,
   HeroRole,
   HeroSkinId,
+  ItemArchetype,
   MaterialKey,
   PotionId,
   Rarity,
@@ -334,9 +335,21 @@ export function formatItemLevelBadge(iLvl: number, evolution?: number): string {
   return safeEvo > 0 ? `${safeLevel}(+${safeEvo})` : `${safeLevel}`;
 }
 
+export function getGearArtworkPath(
+  slot: GearSlot,
+  rarity: Rarity,
+  archetype?: ItemArchetype,
+): string {
+  if (archetype) {
+    return `/assets/gear/${archetype}-${slot}-${rarity}.jpg`;
+  }
+  return ASSET_PATHS.gear[slot];
+}
+
 export interface GearArtworkProps {
   slot: GearSlot;
   rarity: Rarity;
+  archetype?: ItemArchetype;
   setId?: SetId;
   iLvl?: number;
   evolution?: number;
@@ -347,6 +360,7 @@ export interface GearArtworkProps {
 export function GearArtwork({
   slot,
   rarity,
+  archetype,
   setId,
   iLvl,
   evolution,
@@ -354,6 +368,12 @@ export function GearArtwork({
   className = '',
 }: GearArtworkProps) {
   const [imgFailed, setImgFailed] = useState(false);
+  const artSrc = getGearArtworkPath(slot, rarity, archetype);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [artSrc]);
+
   const frame = GEAR_RARITY_FRAMES[rarity];
   const dims = GEAR_ARTWORK_SIZES[size];
   const hasLevelBadge = iLvl !== undefined && Number.isFinite(iLvl);
@@ -382,8 +402,8 @@ export function GearArtwork({
       >
         {!imgFailed ? (
           <img
-            src={ASSET_PATHS.gear[slot]}
-            alt={`${rarity} ${slot}`}
+            src={artSrc}
+            alt={archetype ? `${rarity} ${archetype} ${slot}` : `${rarity} ${slot}`}
             loading="lazy"
             decoding="async"
             onError={() => setImgFailed(true)}

@@ -331,6 +331,7 @@ export function OfflineSummaryModal({
                         <GearArtwork
                           slot={item.slot}
                           rarity={item.rarity}
+                          archetype={item.archetype}
                           setId={item.setId}
                           iLvl={item.iLvl}
                           evolution={item.evolution}

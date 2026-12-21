@@ -4,6 +4,7 @@ import {
   BLACKSMITH_SALVAGE_BONUS_MULT,
   FLOOR_RARITY_TIERS,
   GEAR_SETS_BY_ID,
+  HERO_IDS,
   ITEM_GS_BASE,
   RARITY_CONFIG,
   RARITY_ORDER,
@@ -23,6 +24,7 @@ import type {
   GearItem,
   GearSlot,
   HeroId,
+  HeroRole,
   ItemArchetype,
   MaterialsMap,
   Rarity,
@@ -50,9 +52,63 @@ export const STAT_KEYS: readonly StatKey[] = [
 export const ITEM_ARCHETYPES: readonly ItemArchetype[] = [
   'tank',
   'healer',
-  'dps',
+  'melee',
+  'ranged',
   'caster',
 ];
+
+export const HERO_ARCHETYPE_BY_ROLE: Record<HeroRole, ItemArchetype> = {
+  tank: 'tank',
+  healer: 'healer',
+  dps_melee: 'melee',
+  dps_ranged: 'ranged',
+  dps_mage: 'caster',
+};
+
+export const HERO_ARCHETYPE_BY_ID: Record<HeroId, ItemArchetype> = {
+  valeria: 'tank',
+  lyra: 'healer',
+  kael: 'melee',
+  sylva: 'ranged',
+  morgana: 'caster',
+};
+
+export const HERO_ID_BY_ARCHETYPE: Record<ItemArchetype, HeroId> = {
+  tank: 'valeria',
+  healer: 'lyra',
+  melee: 'kael',
+  ranged: 'sylva',
+  caster: 'morgana',
+};
+
+export function getHeroArchetype(role: HeroRole): ItemArchetype {
+  return HERO_ARCHETYPE_BY_ROLE[role];
+}
+
+export function getHeroArchetypeById(heroId: HeroId): ItemArchetype {
+  return HERO_ARCHETYPE_BY_ID[heroId];
+}
+
+export function getHeroIdForArchetype(archetype: ItemArchetype): HeroId {
+  return HERO_ID_BY_ARCHETYPE[archetype];
+}
+
+export function canHeroEquipItem(
+  heroId: HeroId,
+  item: Pick<GearItem, 'archetype'>,
+): boolean {
+  if (!item.archetype) return true;
+  return HERO_ARCHETYPE_BY_ID[heroId] === item.archetype;
+}
+
+export function getEligibleHeroIdsForItem(
+  item: Pick<GearItem, 'archetype'>,
+): readonly HeroId[] {
+  if (item.archetype) {
+    return [HERO_ID_BY_ARCHETYPE[item.archetype]];
+  }
+  return HERO_IDS;
+}
 
 export interface ArchetypeStatPool {
   allowed: readonly StatKey[];
@@ -62,11 +118,11 @@ export interface ArchetypeStatPool {
 
 /**
  * Archetype-pure stat pools.
- * `stamina` is shared across all roles, while offensive/defensive stats remain
- * strictly segregated by archetype:
+ * `stamina` is shared across all 5 classes, while offensive/defensive stats remain
+ * strictly segregated by class archetype:
  * - `armor` is Tank-only
- * - `attackDamage` is Tank/Melee/Ranged DPS-only
- * - `attackSpeed` is Melee/Ranged DPS-only
+ * - `attackDamage` is Tank/Melee/Ranged-only
+ * - `attackSpeed` is Melee/Ranged-only
  * - `spellDamage` is Caster-only
  * - `plusHealing` is Healer-only
  * - `castingSpeed` is Caster/Healer-only
@@ -77,7 +133,17 @@ export const ARCHETYPE_STAT_POOLS: Record<ItemArchetype, ArchetypeStatPool> = {
     primary: ['armor', 'stamina'],
     forbidden: ['spellDamage', 'plusHealing', 'attackSpeed', 'castingSpeed'],
   },
-  dps: {
+  healer: {
+    allowed: ['castingSpeed', 'plusHealing', 'stamina'],
+    primary: ['castingSpeed', 'plusHealing'],
+    forbidden: ['attackDamage', 'spellDamage', 'armor', 'attackSpeed'],
+  },
+  melee: {
+    allowed: ['attackDamage', 'attackSpeed', 'stamina'],
+    primary: ['attackDamage', 'attackSpeed'],
+    forbidden: ['spellDamage', 'plusHealing', 'armor', 'castingSpeed'],
+  },
+  ranged: {
     allowed: ['attackDamage', 'attackSpeed', 'stamina'],
     primary: ['attackDamage', 'attackSpeed'],
     forbidden: ['spellDamage', 'plusHealing', 'armor', 'castingSpeed'],
@@ -87,22 +153,25 @@ export const ARCHETYPE_STAT_POOLS: Record<ItemArchetype, ArchetypeStatPool> = {
     primary: ['spellDamage', 'castingSpeed'],
     forbidden: ['attackDamage', 'plusHealing', 'armor', 'attackSpeed'],
   },
-  healer: {
-    allowed: ['castingSpeed', 'plusHealing', 'stamina'],
-    primary: ['castingSpeed', 'plusHealing'],
-    forbidden: ['attackDamage', 'spellDamage', 'armor', 'attackSpeed'],
-  },
+};
+
+export const SET_ALLOWED_ARCHETYPES: Record<SetId, readonly ItemArchetype[]> = {
+  bastions_aegis: ['tank'],
+  sacred_dawn: ['healer'],
+  crimson_fang: ['melee', 'ranged'],
+  arcane_ash: ['caster'],
+  sovereigns_banner: ['tank', 'healer', 'melee', 'ranged', 'caster'],
 };
 
 /**
- * Maps role-specific Gear Sets to their canonical archetype.
- * `sovereigns_banner` is flex support and resolves to `undefined` so it rolls
- * any single archetype cleanly while staying 100% pure to that rolled archetype.
+ * Maps role-specific Gear Sets to their single canonical archetype when unique.
+ * `crimson_fang` (`melee` | `ranged`) and `sovereigns_banner` (all 5 classes)
+ * resolve to `undefined` so set drops/crafts select uniformly from `SET_ALLOWED_ARCHETYPES`.
  */
 export const SET_ARCHETYPE_MAP: Partial<Record<SetId, ItemArchetype>> = {
   bastions_aegis: 'tank',
   sacred_dawn: 'healer',
-  crimson_fang: 'dps',
+  crimson_fang: undefined,
   arcane_ash: 'caster',
   sovereigns_banner: undefined,
 };
@@ -137,79 +206,33 @@ const ARCHETYPE_SLOT_NOUNS: Record<
   tank: {
     weapon: [
       'Bulwark Blade',
-      'Bastion Mace',
-      'Vanguard Halberd',
+      'Bastion Blade',
+      'Vanguard Greatsword',
       'Sentinel Broadsword',
-      'Aegis Hammer',
+      'Oathkeeper Sword',
     ],
     armor: [
       'Aegis Plate',
       'Bastion Cuirass',
-      'Fortress Breastplate',
-      'Bulwark Mail',
-      'Ironwall Guard',
+      'Fortress Plate',
+      'Bulwark Cuirass',
+      'Ironwall Plate',
     ],
     trinket: [
       'Sentinel Crest',
-      'Bastion Signet',
-      'Oathbound Seal',
-      'Ironheart Medallion',
+      'Bastion Shield',
+      'Oathbound Aegis',
+      'Ironheart Crest',
       'Vanguard Emblem',
-    ],
-  },
-  dps: {
-    weapon: [
-      'Warblade',
-      'Longbow',
-      'Twin Fang',
-      'Shadow Dirk',
-      'Hunter Recurve',
-    ],
-    armor: [
-      'Stalker Mail',
-      'Skirmisher Brigandine',
-      'Shadowstep Hauberk',
-      'Ranger Leather',
-      'Duelist Jerkin',
-    ],
-    trinket: [
-      'Fang Talisman',
-      'Hunter Signet',
-      'Sharpshot Charm',
-      'Predator Medallion',
-      'Venomstone Relic',
-    ],
-  },
-  caster: {
-    weapon: [
-      'Runestaff',
-      'Spellblade',
-      'Astral Rod',
-      'Pyre Scepter',
-      'Arcane Grimoire',
-    ],
-    armor: [
-      'Arcanist Vestments',
-      'Spellweave Robe',
-      'Runecaster Mantle',
-      'Astral Raiment',
-      'Embercloth Shroud',
-    ],
-    trinket: [
-      'Astral Focus',
-      'Arcane Orb',
-      'Runic Amulet',
-      'Starlight Prism',
-      'Spellbound Relic',
     ],
   },
   healer: {
     weapon: [
       'Sunstaff',
       'Oracle Scepter',
-      'Dawnlight Rod',
-      'Sanctuary Censer',
-      'Seraphic Staff',
+      'Dawnlight Staff',
+      'Seraphic Rod',
+      'Sanctuary Staff',
     ],
     armor: [
       'Cleric Vestments',
@@ -220,10 +243,79 @@ const ARCHETYPE_SLOT_NOUNS: Record<
     ],
     trinket: [
       'Sacred Chalice',
-      'Oracle Reliquary',
-      'Dawnlight Amulet',
-      'Sanctuary Signet',
-      'Luminous Pendant',
+      'Oracle Grail',
+      'Dawnlight Chalice',
+      'Sanctuary Cup',
+      'Seraphic Chalice',
+    ],
+  },
+  melee: {
+    weapon: [
+      'Twin Fang',
+      'Shadow Dirk',
+      'Nightblade',
+      'Viper Kris',
+      'Crimson Daggers',
+    ],
+    armor: [
+      'Shadowstep Hauberk',
+      'Stalker Leather',
+      'Nightblade Jerkin',
+      'Assassin Brigandine',
+      'Phantom Coat',
+    ],
+    trinket: [
+      'Fang Talisman',
+      'Shadow Claw',
+      'Venomstone Relic',
+      'Predator Fang',
+      'Nightstalker Charm',
+    ],
+  },
+  ranged: {
+    weapon: [
+      'Longbow',
+      'Hunter Recurve',
+      'Windstrike Bow',
+      'Thornwood Warbow',
+      'Marksman Greatbow',
+    ],
+    armor: [
+      'Ranger Tunic',
+      'Scout Brigandine',
+      'Woodland Cloak',
+      'Huntress Coat',
+      'Pathfinder Leather',
+    ],
+    trinket: [
+      'Hunter Quiver',
+      'Feather Quiver',
+      'Sharpshot Quiver',
+      'Gale Arrowcase',
+      'Stalker Quiver',
+    ],
+  },
+  caster: {
+    weapon: [
+      'Runestaff',
+      'Crystal Staff',
+      'Astral Rod',
+      'Pyre Scepter',
+      'Arcane Staff',
+    ],
+    armor: [
+      'Arcanist Vestments',
+      'Spellweave Robe',
+      'Runecaster Mantle',
+      'Astral Raiment',
+      'Embercloth Shroud',
+    ],
+    trinket: [
+      'Arcane Grimoire',
+      'Spellbound Tome',
+      'Astral Codex',
+      'Runic Grimoire',
+      'Starlight Codex',
     ],
   },
 };
@@ -488,8 +580,8 @@ function rollAffixesForItem(
 
 /**
  * Generates an archetype-pure GearItem strictly enforcing all itemization rules:
- * - Resolves a single ItemArchetype (`tank` | `healer` | `dps` | `caster`) via explicit
- *   override -> Gear Set mapping -> uniform 25% random roll.
+ * - Resolves a single ItemArchetype (`tank` | `healer` | `melee` | `ranged` | `caster`) via
+ *   Gear Set allowed pool (`SET_ALLOWED_ARCHETYPES`) -> explicit override -> uniform 20% random roll.
  * - Weapon: +1 implicit Weapon Damage + N archetype-pure affixes (60% flat / 40% pct, no duplicate (stat, mode))
  * - Armor: +1 implicit Base Armor + N archetype-pure affixes (60% flat / 40% pct, no duplicate (stat, mode))
  * - Trinket: no implicit + N archetype-pure affixes (40% flat / 60% pct, standard flat rolls + elevated pct ranges, no duplicate (stat, mode))
@@ -503,10 +595,16 @@ export function generateGearItem(options: GenerateGearItemOptions): GearItem {
   const slot: GearSlot =
     options.slot ?? GEAR_SLOTS[Math.floor(rng() * GEAR_SLOTS.length) % GEAR_SLOTS.length];
 
-  const archetype: ItemArchetype =
-    options.archetype ??
-    (options.setId ? SET_ARCHETYPE_MAP[options.setId] : undefined) ??
-    pickRandomArchetype(rng);
+  let archetype: ItemArchetype;
+  if (options.setId) {
+    const allowed = SET_ALLOWED_ARCHETYPES[options.setId];
+    archetype =
+      options.archetype && allowed.includes(options.archetype)
+        ? options.archetype
+        : allowed[Math.floor(rng() * allowed.length) % allowed.length];
+  } else {
+    archetype = options.archetype ?? pickRandomArchetype(rng);
+  }
 
   const rarity: Rarity =
     options.rarity ??
@@ -662,8 +760,8 @@ export function getUnequippedItemCount(save: SaveDataV1): number {
  * Evaluates whether a newly dropped GearItem should be automatically salvaged.
  * - Requires Blacksmith Lv 2+ (Lv 6+ for Epic/Legendary filters).
  * - Never auto-salvages Mystic items, locked items, or Gear Set pieces.
- * - When `keepUpgrades` is enabled, keeps any item whose GS exceeds the lowest equipped piece
- *   in the same slot across the 4 active party heroes (an empty slot counts as 0 GS).
+ * - When `keepUpgrades` is enabled, keeps any item whose GS exceeds the equipped piece
+ *   of its matching class hero (or lowest equipped piece across active heroes if untagged).
  */
 export function shouldAutoSalvage(item: GearItem, save: SaveDataV1): boolean {
   const cfg = save.castle.autoSalvage;
@@ -681,9 +779,12 @@ export function shouldAutoSalvage(item: GearItem, save: SaveDataV1): boolean {
 
   if (cfg.keepUpgrades) {
     const byId = new Map(save.inventory.map((i) => [i.id, i]));
+    const targetHeroIds = item.archetype
+      ? [getHeroIdForArchetype(item.archetype)]
+      : save.party.activeHeroIds;
     let lowestEquippedGS = Number.POSITIVE_INFINITY;
 
-    for (const heroId of save.party.activeHeroIds) {
+    for (const heroId of targetHeroIds) {
       const eq = save.heroes[heroId]?.equipment;
       if (!eq) continue;
       const equippedId =

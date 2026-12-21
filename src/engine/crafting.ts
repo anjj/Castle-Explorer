@@ -24,6 +24,7 @@ import type {
 import { getBagCapacity, hasEnoughMaterials } from './castle';
 import {
   type RngFn,
+  SET_ALLOWED_ARCHETYPES,
   generateGearItem,
   getUnequippedItemCount,
   pickRarityFromWeights,
@@ -346,13 +347,16 @@ export function craftSetItem(
 
   const weights = getForgeRarityWeights('master', save.castle.blacksmithLevel);
   const rarity = pickRarityFromWeights(weights, rng);
+  const allowed = SET_ALLOWED_ARCHETYPES[setId];
+  const resolvedArchetype =
+    archetype && allowed.includes(archetype) ? archetype : undefined;
   const item = generateGearItem({
     iLvl: craftILvl,
     evolution,
     slot,
     rarity,
     setId,
-    archetype,
+    archetype: resolvedArchetype,
     blacksmithLevel: save.castle.blacksmithLevel,
     rng,
   });

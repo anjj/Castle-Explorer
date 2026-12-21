@@ -70,6 +70,7 @@ export interface CombatViewProps {
   onEquipLoot?: (itemId: string) => void;
   onSalvageLoot?: (itemId: string) => void;
   equippedSlotsSummary?: Partial<Record<GearSlot, EquippedSlotSummary>>;
+  equippedGsByHero?: Partial<Record<HeroId, Record<GearSlot, number>>>;
   showFloatingText?: boolean;
   /** Whether Auto-Potion is unlocked (Alchemy Lab Lv. 2+). Defaults to true. */
   autoPotionUnlocked?: boolean;
@@ -586,6 +587,7 @@ export function CombatView({
   onEquipLoot,
   onSalvageLoot,
   equippedSlotsSummary,
+  equippedGsByHero,
   showFloatingText = true,
   autoPotionUnlocked = true,
   autoPlay = false,
@@ -1778,6 +1780,7 @@ export function CombatView({
             onEquipLoot={onEquipLoot}
             onSalvageLoot={onSalvageLoot}
             equippedSlotsSummary={equippedSlotsSummary}
+            equippedGsByHero={equippedGsByHero}
             autoPlay={autoPlay}
             onToggleAutoPlay={onToggleAutoPlay}
           />

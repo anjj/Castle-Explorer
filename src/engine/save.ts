@@ -37,6 +37,7 @@ import {
   GEAR_SLOTS,
   ITEM_ARCHETYPES,
   STAT_KEYS,
+  canHeroEquipItem,
   generateGearItem,
 } from './items';
 import { computePartyGearScore } from './stats';
@@ -116,7 +117,7 @@ const STARTER_BLUEPRINTS: Record<HeroId, StarterGearBlueprint> = {
     ],
   },
   kael: {
-    archetype: 'dps',
+    archetype: 'melee',
     weaponName: 'Ironfang Dirk',
     weaponAffixes: [
       { stat: 'attackDamage', mode: 'flat', value: 3 },
@@ -129,7 +130,7 @@ const STARTER_BLUEPRINTS: Record<HeroId, StarterGearBlueprint> = {
     ],
   },
   sylva: {
-    archetype: 'dps',
+    archetype: 'ranged',
     weaponName: 'Ashwood Shortbow',
     weaponAffixes: [
       { stat: 'attackSpeed', mode: 'flat', value: 5 },
@@ -410,9 +411,47 @@ function isValidGearItem(val: unknown): val is GearItem {
   return true;
 }
 
-function sanitizeGearItem(item: GearItem): GearItem {
+function inferLegacyDpsArchetype(
+  item: GearItem,
+  equippedHeroId?: HeroId,
+): 'melee' | 'ranged' {
+  if (equippedHeroId === 'kael') return 'melee';
+  if (equippedHeroId === 'sylva') return 'ranged';
+
+  const lower = item.name.toLowerCase();
+  if (
+    /\b(bow|shortbow|longbow|warbow|greatbow|recurve|quiver|arrow|ranger|scout|hunter|huntress|sharpshot|marksman)\b/.test(
+      lower,
+    )
+  ) {
+    return 'ranged';
+  }
+  if (
+    /\b(dirk|dagger|blade|warblade|fang|kris|shadow|shadowstep|stalker|duelist|assassin|venom|skirmisher)\b/.test(
+      lower,
+    )
+  ) {
+    return 'melee';
+  }
+
+  let sum = 0;
+  for (let i = 0; i < item.id.length; i += 1) {
+    sum += item.id.charCodeAt(i);
+  }
+  return sum % 2 === 0 ? 'melee' : 'ranged';
+}
+
+function sanitizeGearItem(item: GearItem, equippedHeroId?: HeroId): GearItem {
   let cleanItem = item;
-  if (cleanItem.archetype !== undefined && !isItemArchetype(cleanItem.archetype)) {
+  if ((cleanItem.archetype as string | undefined) === 'dps') {
+    cleanItem = {
+      ...cleanItem,
+      archetype: inferLegacyDpsArchetype(cleanItem, equippedHeroId),
+    };
+  } else if (
+    cleanItem.archetype !== undefined &&
+    !isItemArchetype(cleanItem.archetype)
+  ) {
     const { archetype: _invalidArchetype, ...rest } = cleanItem;
     cleanItem = rest;
   }
@@ -755,8 +794,38 @@ export function parseAndValidateSave(rawJson: string): ParseSaveResult {
     CURRENT_STAT_SQUISH_VERSION,
     parsedSquishVersion,
   );
-  save.inventory = save.inventory.map(sanitizeGearItem);
-  save.pendingIdleLoot.items = save.pendingIdleLoot.items.map(sanitizeGearItem);
+
+  const equippedHeroByItemId = new Map<string, HeroId>();
+  for (const heroId of HERO_IDS) {
+    const eq = save.heroes[heroId].equipment;
+    if (eq.weaponId) equippedHeroByItemId.set(eq.weaponId, heroId);
+    if (eq.armorId) equippedHeroByItemId.set(eq.armorId, heroId);
+    if (eq.trinketId) equippedHeroByItemId.set(eq.trinketId, heroId);
+  }
+
+  save.inventory = save.inventory.map((item) =>
+    sanitizeGearItem(item, equippedHeroByItemId.get(item.id)),
+  );
+  save.pendingIdleLoot.items = save.pendingIdleLoot.items.map((item) =>
+    sanitizeGearItem(item),
+  );
+
+  const inventoryById = new Map(save.inventory.map((i) => [i.id, i]));
+  for (const heroId of HERO_IDS) {
+    const eq = save.heroes[heroId].equipment;
+    const weapon = eq.weaponId ? inventoryById.get(eq.weaponId) : undefined;
+    if (weapon && !canHeroEquipItem(heroId, weapon)) {
+      eq.weaponId = null;
+    }
+    const armor = eq.armorId ? inventoryById.get(eq.armorId) : undefined;
+    if (armor && !canHeroEquipItem(heroId, armor)) {
+      eq.armorId = null;
+    }
+    const trinket = eq.trinketId ? inventoryById.get(eq.trinketId) : undefined;
+    if (trinket && !canHeroEquipItem(heroId, trinket)) {
+      eq.trinketId = null;
+    }
+  }
   if (needsStatSquish) {
     save.inventory = save.inventory.map((it) =>
       squishLegacyGearItem(it, parsedSquishVersion),

@@ -358,12 +358,12 @@ export class ArenaRenderer {
     // Update frame-diffed VFX particles, slash smears, audio cues & camera shake
     this.syncVfxAndEvents(state, options);
 
-    // Paint single clean dark surround fallback while floor texture decodes
+    // Paint dark dungeon surround outside the arena courtyard so wide/short viewports
+    // never show harsh flat bars while keeping the playable courtyard & all 4 gates unclipped.
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = theme.surroundBg;
     ctx.fillRect(0, 0, canvasW, canvasH);
 
-    // Draw ONE single arena image edge-to-edge in cover mode (no double wall/seam!)
     const fullBgImg = sharedImageBank.getArenaFloor(zone.id);
     if (fullBgImg && fullBgImg.naturalWidth > 0 && fullBgImg.naturalHeight > 0) {
       const natW = fullBgImg.naturalWidth;
@@ -381,7 +381,10 @@ export class ArenaRenderer {
         sh = natW / viewAspect;
         sy = (natH - sh) * 0.5;
       }
+      ctx.save();
+      ctx.globalAlpha = 0.22;
       ctx.drawImage(fullBgImg, sx, sy, sw, sh, 0, 0, canvasW, canvasH);
+      ctx.restore();
     }
 
     const scale = Math.min(canvasW / arenaW, canvasH / arenaH);
@@ -404,25 +407,30 @@ export class ArenaRenderer {
       ctx.translate(shakeX, shakeY);
     }
 
-    // 1. Reuse the single full-bleed floor crop transform so torches align cleanly without drawing a second floor image
+    // 1. Draw the full UNCROPPED dungeon courtyard onto (0, 0, arenaW, arenaH) so
+    // North, South, East, and West archways & wall torches are never sliced off on mobile/desktop.
     let floorCrop: FloorCropTransform | null = null;
     if (fullBgImg && fullBgImg.naturalWidth > 0 && fullBgImg.naturalHeight > 0) {
       const natW = fullBgImg.naturalWidth;
       const natH = fullBgImg.naturalHeight;
-      const imgAspect = natW / natH;
-      const viewAspect = canvasW / canvasH;
-      let sx = 0;
-      let sy = 0;
-      let sw = natW;
-      let sh = natH;
-      if (imgAspect > viewAspect) {
-        sw = natH * viewAspect;
-        sx = (natW - sw) * 0.5;
-      } else {
-        sh = natW / viewAspect;
-        sy = (natH - sh) * 0.5;
+      ctx.drawImage(fullBgImg, 0, 0, natW, natH, 0, 0, arenaW, arenaH);
+
+      // Subtle atmospheric zone glaze + courtyard edge border
+      ctx.fillStyle = theme.tintRgba;
+      ctx.fillRect(0, 0, arenaW, arenaH);
+
+      ctx.strokeStyle = 'rgba(8, 10, 18, 0.88)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(1, 1, arenaW - 2, arenaH - 2);
+
+      if (state.cleanupPhase) {
+        const pulseAlpha = reducedMotion ? 0.24 : 0.18 + Math.sin(t * 3.5) * 0.08;
+        ctx.strokeStyle = `rgba(245, 158, 11, ${pulseAlpha.toFixed(3)})`;
+        ctx.lineWidth = 8;
+        ctx.strokeRect(4, 4, arenaW - 8, arenaH - 8);
       }
-      floorCrop = { sx, sy, sw, sh, natW, natH };
+
+      floorCrop = { sx: 0, sy: 0, sw: natW, sh: natH, natW, natH };
     } else {
       floorCrop = this.drawFloor(
         ctx,
@@ -1935,7 +1943,7 @@ export class ArenaRenderer {
   ): void {
     const w = arena.width;
     const h = arena.height;
-    const wallInset = 2;
+    const wallInset = 8;
 
     for (let i = 0; i < gates.length; i++) {
       const p = gates[i];

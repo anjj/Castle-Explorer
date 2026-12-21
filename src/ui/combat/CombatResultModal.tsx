@@ -15,8 +15,13 @@ import {
   Trash2,
   Trophy,
 } from 'lucide-react';
-import { EVOLUTION_MAX_FLOOR, GEAR_SETS_BY_ID, SET_IDS } from '../../data';
-import { formatNumber } from '../../engine';
+import {
+  EVOLUTION_MAX_FLOOR,
+  GEAR_SETS_BY_ID,
+  HEROES_BY_ID,
+  SET_IDS,
+} from '../../data';
+import { formatNumber, getHeroIdForArchetype } from '../../engine';
 import { SoundFX } from '../../engine/audio';
 import {
   GearArtwork,
@@ -24,7 +29,7 @@ import {
   MaterialArtIcon,
   SetCrestIcon,
 } from '../shared/GameArt';
-import { STAT_LABELS } from '../shared/GearCard';
+import { ARCHETYPE_STYLES, STAT_LABELS } from '../shared/GearCard';
 import type {
   CombatResult,
   GearItem,
@@ -55,6 +60,7 @@ export interface CombatResultModalProps {
   onEquipLoot?: (itemId: string) => void;
   onSalvageLoot?: (itemId: string) => void;
   equippedSlotsSummary?: Partial<Record<GearSlot, EquippedSlotSummary>>;
+  equippedGsByHero?: Partial<Record<HeroId, Record<GearSlot, number>>>;
   autoPlay?: boolean;
   onToggleAutoPlay?: () => void;
 }
@@ -187,6 +193,7 @@ export function CombatResultModal({
   onEquipLoot,
   onSalvageLoot,
   equippedSlotsSummary,
+  equippedGsByHero,
   autoPlay = false,
   onToggleAutoPlay,
 }: CombatResultModalProps) {
@@ -608,12 +615,29 @@ export function CombatResultModal({
                   <div className="space-y-2.5">
                     {rewards.items.map((item) => {
                       const style = RARITY_STYLES[item.rarity];
+                      const archetypeStyle = item.archetype
+                        ? ARCHETYPE_STYLES[item.archetype]
+                        : null;
                       const isSalvaged = salvagedIds.has(item.id);
                       const isEquipped = equippedIds.has(item.id);
                       const slotSummary = equippedSlotsSummary?.[item.slot];
+                      const targetHeroId = item.archetype
+                        ? getHeroIdForArchetype(item.archetype)
+                        : slotSummary?.heroId;
+                      const targetHeroName = targetHeroId
+                        ? (heroNames?.[targetHeroId] ??
+                          HEROES_BY_ID[targetHeroId].name)
+                        : slotSummary?.heroName;
+                      const targetEquippedGs =
+                        targetHeroId !== undefined &&
+                        equippedGsByHero?.[targetHeroId]
+                          ? equippedGsByHero[targetHeroId][item.slot]
+                          : !item.archetype
+                            ? slotSummary?.lowestGS
+                            : undefined;
                       const gsDelta =
-                        slotSummary !== undefined
-                          ? Math.round(item.gearScore - slotSummary.lowestGS)
+                        targetEquippedGs !== undefined
+                          ? Math.round(item.gearScore - targetEquippedGs)
                           : null;
 
                       return (
@@ -627,6 +651,7 @@ export function CombatResultModal({
                             <GearArtwork
                               slot={item.slot}
                               rarity={item.rarity}
+                              archetype={item.archetype}
                               setId={item.setId}
                               iLvl={item.iLvl}
                               evolution={item.evolution}
@@ -642,6 +667,14 @@ export function CombatResultModal({
                                     >
                                       {item.name}
                                     </span>
+                                    {archetypeStyle && (
+                                      <span
+                                        title={archetypeStyle.title}
+                                        className={`cel-badge rounded-md px-1.5 py-0.5 text-[9px] tracking-wide uppercase ${archetypeStyle.badgeClass}`}
+                                      >
+                                        {archetypeStyle.label}
+                                      </span>
+                                    )}
                                     <span className="text-[10px] font-bold text-ink-secondary bg-[#F3EAD8] border border-[#C5B597] px-1.5 py-0.5 rounded-md">
                                       {SLOT_LABELS[item.slot]}
                                     </span>
@@ -707,7 +740,7 @@ export function CombatResultModal({
                                       type="button"
                                       disabled={isSalvaged || isEquipped}
                                       onClick={() => handleEquip(item)}
-                                      aria-label={`Equip ${item.name}`}
+                                      aria-label={`Equip ${item.name}${targetHeroName ? ` on ${targetHeroName}` : ''}`}
                                       className={`min-h-[44px] min-w-[44px] flex-1 px-3 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1 ${
                                         isEquipped
                                           ? 'border-2 border-[#15803D] bg-[#DCFCE7] text-[#15803D]'
@@ -717,8 +750,12 @@ export function CombatResultModal({
                                       {isEquipped ? (
                                         <>
                                           <Check className="h-3.5 w-3.5" />
-                                          Equipped
+                                          {targetHeroName
+                                            ? `Equipped (${targetHeroName})`
+                                            : 'Equipped'}
                                         </>
+                                      ) : targetHeroName ? (
+                                        `Equip (${targetHeroName})`
                                       ) : (
                                         'Equip'
                                       )}
